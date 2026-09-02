@@ -14,7 +14,7 @@
 
 按Ctrl+Shift+X或者直接点击插件图标，输入“Perforce”找到Perforce for VS Code（简介下面是2020 Fork的那个），点击安装。
 
-![](https://pica.zhimg.com/v2-6f2781698161caee61f56b332d6d7efc_1440w.jpg)
+![|700x181](https://pica.zhimg.com/v2-6f2781698161caee61f56b332d6d7efc_1440w.jpg)
 
   
 

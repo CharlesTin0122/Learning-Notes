@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "conversationId": "conv-1785482889687-m6ol0sk53",
+  "records": [
+    {
+      "schemaVersion": 1,
+      "id": "msg-1788147818461-8z6x749",
+      "userTurnOrdinal": 2,
+      "state": "accepted",
+      "localMessageId": "msg-1788147818445-7g7bo7e",
+      "timestamp": 1788147818445,
+      "rawDisplayText": "@Notes/MAYA/Rigging/初级/1.22-DeltaMush.md 请为我检查这个笔记编写是否有问题",
+      "canonicalText": "@Notes/MAYA/Rigging/初级/1.22-DeltaMush.md 请为我检查这个笔记编写是否有问题",
+      "images": [],
+      "contentDigest": "7c6ca87674289d6a619767094c2ec9de769b5102eb2d57ff3cdf4bb3acfd1942",
+      "providerAssistantMessageId": "ad2223c8"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "msg-1788147970194-xlipya2",
+      "userTurnOrdinal": 3,
+      "state": "accepted",
+      "localMessageId": "msg-1788147970191-r4o2oqr",
+      "timestamp": 1788147970191,
+      "rawDisplayText": "你可以调用我的maya MCP么？",
+      "canonicalText": "你可以调用我的maya MCP么？",
+      "images": [],
+      "contentDigest": "56a294bac004b6b097422d3755ad9982c43abacd4a5a2447ddd3c8db4c416d7d",
+      "providerAssistantMessageId": "c70d1235"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "msg-1788148070747-1c7n9s1",
+      "userTurnOrdinal": 4,
+      "state": "accepted",
+      "localMessageId": "msg-1788148070744-vxipav5",
+      "timestamp": 1788148070744,
+      "rawDisplayText": "B",
+      "canonicalText": "B",
+      "images": [],
+      "contentDigest": "d3f749518992bd4eb4a2d428ff6f153232a301d48ee81ae5c40feddc872ac056",
+      "providerAssistantMessageId": "90b70261"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "msg-1788148414931-jqi9mm5",
+      "userTurnOrdinal": 5,
+      "state": "accepted",
+      "localMessageId": "msg-1788148414927-yzw9gq5",
+      "timestamp": 1788148414927,
+      "rawDisplayText": "请执行全部修改",
+      "canonicalText": "请执行全部修改",
+      "images": [],
+      "contentDigest": "c24abbff7e56a0f13d600081937e05c4d2e6ec5d7e8c9dfb24bfd3dab9745fa8",
+      "providerAssistantMessageId": "f05bdd00"
+    }
+  ]
+}

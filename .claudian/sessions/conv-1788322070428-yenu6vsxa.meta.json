@@ -1,0 +1,14 @@
+{
+  "id": "conv-1788322070428-yenu6vsxa",
+  "providerId": "claude",
+  "title": "笔记补充invertShape命令介绍",
+  "titleGenerationStatus": "success",
+  "createdAt": 1788322070429,
+  "lastActivityAt": 1788322070429,
+  "sessionId": "57a64d6a-69cd-4cfb-b30c-8f8b5bede363",
+  "selectedModel": "opus",
+  "providerState": {
+    "providerSessionId": "57a64d6a-69cd-4cfb-b30c-8f8b5bede363"
+  },
+  "linkedContentPath": "Notes/MAYA/Rigging/初级/1.21-blendshape.md"
+}

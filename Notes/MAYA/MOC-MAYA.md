@@ -1,6 +1,6 @@
 # 🎨 Maya 索引（MOC）
 
-> 自动生成的内容地图，共 242 篇笔记。
+> 自动生成的内容地图，共 244 篇笔记。
 
 ## 📄 根目录
 
@@ -169,6 +169,8 @@
 - [[1.26-Nonlinear Deformer]]
 - [[1.27-Sculpt Deformer]]
 - [[1.28-DeformationOrder]]
+- [[1.29-快速转化低模]]
+- [[1.30-invertShape校正形反解]]
 - [[100-基于矩阵的Limb Rigging]]
 - [[101-IK FK Spine]]
 - [[2.00- Ribbons（丝带）]]

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "conversationId": "conv-1788322070428-yenu6vsxa",
+  "records": [
+    {
+      "schemaVersion": 1,
+      "id": "msg-1788322070566-6eecvme",
+      "userTurnOrdinal": 1,
+      "state": "accepted",
+      "localMessageId": "msg-1788322070426-c01iuq5",
+      "timestamp": 1788322070426,
+      "rawDisplayText": "请为我在当前笔记中添加\"cmds.invertShape()\"命令的介绍，该命令常用于制作BlendShape，你可以调用maya MCP来验证",
+      "canonicalText": "请为我在当前笔记中添加\"cmds.invertShape()\"命令的介绍，该命令常用于制作BlendShape，你可以调用maya MCP来验证",
+      "context": {
+        "editorSelection": {
+          "notePath": "Notes/MAYA/Rigging/初级/1.21-blendshape.md",
+          "mode": "selection",
+          "selectedText": "BlendShape",
+          "lineCount": 1,
+          "startLine": 84
+        },
+        "linkedContent": {
+          "path": "Notes/MAYA/Rigging/初级/1.21-blendshape.md"
+        }
+      },
+      "images": [],
+      "contentDigest": "c8eaba633079faf35a45afbc38955ea7d3b631696cff2d28b448035cc2a99146",
+      "providerUserMessageId": "cf4fa7fc-ad73-40d5-8890-4d6c852bf10b",
+      "providerAssistantMessageId": "60e2850a-a1be-479b-96b7-9430334bcc42"
+    }
+  ]
+}

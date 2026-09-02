@@ -4,11 +4,21 @@
   "title": "推荐Obsidian自动生成MOC的插件",
   "titleGenerationStatus": "success",
   "createdAt": 1785482889688,
-  "lastActivityAt": 1785482946552,
-  "sessionId": "019fb712-d186-7f70-bb8d-d55597d7564f",
+  "lastActivityAt": 1788148576545,
+  "sessionId": "01a055ea-63b0-7e10-8879-8f530df05795",
   "selectedModel": "pi:paperhub-anthropic/claude-opus-5",
   "providerState": {
-    "sessionFile": "C:\\Users\\dalaotian\\.pi\\agent\\sessions\\--D--Learning-Notes--\\2026-07-31T07-28-11-654Z_019fb712-d186-7f70-bb8d-d55597d7564f.jsonl",
-    "sessionId": "019fb712-d186-7f70-bb8d-d55597d7564f"
+    "sessionFile": "C:\\Users\\dalaotian\\.pi\\agent\\sessions\\--D--Learning-Notes--\\2026-08-31T03-43-39-440Z_01a055ea-63b0-7e10-8879-8f530df05795.jsonl",
+    "sessionId": "01a055ea-63b0-7e10-8879-8f530df05795"
+  },
+  "usage": {
+    "cacheCreationInputTokens": 0,
+    "cacheReadInputTokens": 0,
+    "contextTokens": 79525,
+    "contextWindow": 1000000,
+    "contextWindowIsAuthoritative": true,
+    "inputTokens": 79525,
+    "model": "pi:paperhub-anthropic/claude-opus-5",
+    "percentage": 8
   }
 }

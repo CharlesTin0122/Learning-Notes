@@ -4,7 +4,7 @@
 
 ## 领域索引
 
-- 🎨 [[MOC-MAYA|MAYA]]（242 篇）
+- 🎨 [[MOC-MAYA|MAYA]]（244 篇）
 - 🎮 [[MOC-Unreal|Unreal]]（246 篇）
 - 💻 [[MOC-program|program]]（313 篇）
 - 📐 [[MOC-math|math]]（15 篇）
