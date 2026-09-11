@@ -175,7 +175,7 @@ Chain 家族共有一个特点：**导引不是固定几个点，而是一条可
 | **chain_FK_spline_02**                   | —                | 在 01 上加每关节 `extraTweak` 和 `leafJoints`                                         |
 | **chain_FK_spline_variable_IK_01**       | **FK 主 / IK 从**  | `ikNb` 可变 IK 控制器数量，FK 拖动、IK 跟随                                                 |
 | **chain_IK_spline_variable_FK_01**       | **IK 主 / FK 从**  | `fkNb` 可变 FK 数，IK 样条为主。`ctlOrientation` 选 `xz/yz/zx`，带 stretch/squash/softness |
-| **chain_IK_spline_variable_FK_stack_01** | IK 主 / FK 从 + 堆叠 | 在 ik_spline 上加 stack 插槽，可被同类链分层驱动（stack 机制详见下方[堆叠链专节](#堆叠链stack运动的分层叠加)，**仅支持单层**）        |
+| **chain_IK_spline_variable_FK_stack_01** | IK 主 / FK 从 + 堆叠 | 在 ik_spline 上加 stack 插槽，可被同类链分层驱动（stack 机制详见下方[堆叠链专节](#堆叠链stack运动的分层叠加)；Local 模式仅单层，Global 可多级）        |
 | **tangent_spline_01**                    | —                | `tip`, `tan0~2`, `tiptan` 定位器，切线样条，`rootRefArray`/`tipRefArray` 两端空间切换         |
 
 ### 可变 IK / 特殊链
@@ -228,7 +228,17 @@ root
 - `cnxOffset`：索引偏移。默认主链第 i 节驱动从链第 i 节；偏移后错位对齐，超出范围**自动钳到主链最后一节**（fallback，非报错）。
 - `isGlobalMaster`（stack 专有）：勾上后组件退化成**纯广播器**——只建 IK 控制器和 global 输出，跳过 FK、样条、division，自身不产出关节，只负责给下游从链发运动。
 
-> **"仅单层 stack" 的根因**：Local 模式下从链拷的是主链 `ctl` 的**局部通道值**，而主链从它自己上游继承的运动走的是**层级传递、不写进 ctl 通道**，所以爷爷链的运动传不到孙子链——源码 DESCRIPTION 明确警告 "the master has more inputs will not move the slave of the slave, only the direct slave"。做多级叠加时别指望链式传递，让每条从链**直接**指向同一个 master。
+> **关于"仅单层 stack"——源码警告只对 Local 模式成立**（Maya 2024 + mGear 5.3.3 实测）：
+>
+> | 模式 | 直接从链 | 从链的从链 | 结论 |
+> | --- | --- | --- | --- |
+> | **Global** | 跟动 | **跟动** | **可多级传递** |
+> | **Local** | 跟动 | **不动** | **严格单层** |
+>
+> - **Local 不传递的机制**：从链的 `local_in` 直连主链 `ctl.translate/rotate/scale`。主链被它自己上游驱动时，运动经**层级**传递、**不写进 ctl 的通道值**（实测主链 ctl 的 translate 始终为 `[0,0,0]`），所以孙子链读到的恒为 0。这正是源码 DESCRIPTION 那句警告 "the master has more inputs will not move the slave of the slave, only the direct slave" 的来由。
+> - **Global 能传递的机制**：`global_out` 由 `global_ref.worldMatrix × out_npo.parentInverseMatrix` 实时算出，而 `global_ref` 挂在 `ctl` 之下、位于 `global_in` 插槽的下游，因此**世界运动会被累积进 global_out** 再广播给下一级。
+>
+> **实用结论**：需要多级叠加就用 **Global**；用 Local 时让每条从链**直接**指向同一个 master，别指望链式传递。
 
 > 弹簧链是**动力学自动摆动**，stack 链是**手动分层驱动**，两者常配合：主链用 spring 自动飘（`chain_spring_lite_stack_master_01` 正是为此设计，可当 `lite_chain_stack` 的主控），多条 stack 从链叠不同幅度。
 
