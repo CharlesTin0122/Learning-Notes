@@ -169,14 +169,14 @@ Chain 家族共有一个特点：**导引不是固定几个点，而是一条可
 
 ### 样条驱动链（Spline）——尾巴/脊柱状柔体
 
-| 组件 | 主从关系 | 特点 |
-| --- | --- | --- |
-| **chain_FK_spline_01** | — | FK 链驱动一条样条关节，每段额外 IK 控制器 |
-| **chain_FK_spline_02** | — | 在 01 上加每关节 `extraTweak` 和 `leafJoints` |
-| **chain_FK_spline_variable_IK_01** | **FK 主 / IK 从** | `ikNb` 可变 IK 控制器数量，FK 拖动、IK 跟随 |
-| **chain_IK_spline_variable_FK_01** | **IK 主 / FK 从** | `fkNb` 可变 FK 数，IK 样条为主。`ctlOrientation` 选 `xz/yz/zx`，带 stretch/squash/softness |
-| **chain_IK_spline_variable_FK_stack_01** | IK 主 / FK 从 + 堆叠 | 支持 stack 连接被其他链驱动（**仅支持单层 stack**，主的主不会传递到从的从，源码明确警告） |
-| **tangent_spline_01** | — | `tip`, `tan0~2`, `tiptan` 定位器，切线样条，`rootRefArray`/`tipRefArray` 两端空间切换 |
+| 组件                                       | 主从关系             | 特点                                                                             |
+| ---------------------------------------- | ---------------- | ------------------------------------------------------------------------------ |
+| **chain_FK_spline_01**                   | —                | FK 链驱动一条样条关节，每段额外 IK 控制器                                                       |
+| **chain_FK_spline_02**                   | —                | 在 01 上加每关节 `extraTweak` 和 `leafJoints`                                         |
+| **chain_FK_spline_variable_IK_01**       | **FK 主 / IK 从**  | `ikNb` 可变 IK 控制器数量，FK 拖动、IK 跟随                                                 |
+| **chain_IK_spline_variable_FK_01**       | **IK 主 / FK 从**  | `fkNb` 可变 FK 数，IK 样条为主。`ctlOrientation` 选 `xz/yz/zx`，带 stretch/squash/softness |
+| **chain_IK_spline_variable_FK_stack_01** | IK 主 / FK 从 + 堆叠 | 在 ik_spline 上加 stack 插槽，可被同类链分层驱动（stack 机制详见下方[堆叠链专节](#堆叠链stack运动的分层叠加)，**仅支持单层**）        |
+| **tangent_spline_01**                    | —                | `tip`, `tan0~2`, `tiptan` 定位器，切线样条，`rootRefArray`/`tipRefArray` 两端空间切换         |
 
 ### 可变 IK / 特殊链
 
@@ -197,17 +197,40 @@ Chain 家族共有一个特点：**导引不是固定几个点，而是一条可
 | **chain_spring_gravity_01** | 弹簧 + **重力**，摆动带下坠感 |
 | **chain_spring_lite_stack_master_01** | 弹簧链，可作为 `lite_chain_stack` 的**主控**驱动多条从属轻链 |
 
-### 堆叠链（Stack）——一套导引驱动多层
+### 堆叠链（Stack）——运动的分层叠加
 
-Stack 机制：一条**主链**通过特殊连接器驱动多条**从链**，用于分层叠加运动（如布料多层）。配置靠 `masterChainLocal`/`masterChainGlobal`（填主链组件名）+ `cnxOffset`（连接偏移）。
+**先厘清 "stack" 的确切含义**：它**不是**"堆叠多个组件"，而是指每个控制器上方预先盖好的**一摞 transform 层**。普通 Shifter 控制器是 `npo → ctl` 两层，stack 链在每个 IK/FK 控制器上方额外空出两层作为"插槽"，等着被另一条同类链接管：
+
+```
+root
+ └─ ik0_global_npo
+     └─ ik0_global_in       ← 【全局插槽】接 master 的 global_out
+         └─ ik0_local_npo
+             └─ ik0_local_in    ← 【局部插槽】接 master 的 ik_ctl
+                 └─ ik0_npo
+                     └─ ik0_ctl      ← 动画师实际操作的控制器
+```
+
+因为插槽在控制器**之上**，主链运动灌进 `_in` 层，动画师在 `ctl` 上的 K 帧值不受影响，二者经层级自然**叠加（additive）**。这就是 "stack" ——运动的分层堆叠。连接建立就是把主链输出的 `scale/rotate/translate` 三通道直连到从链插槽。
 
 | 组件 | 特点 |
 | --- | --- |
 | **chain_stack_01** | 可堆叠链，`simpleFK` 简化模式，`visHost` 指定可见性宿主 |
 | **lite_chain_stack_01 / 02** | 轻量可堆叠链（01/02 为并存变体） |
+| **chain_IK_spline_variable_FK_stack_01** | 在 IK/FK 样条链上加 stack 插槽（详见下方专节） |
 | **chain_net_01** | **网状链**：由 `masterChainA`/`masterChainB` 两条主链按 `bias`（0~1）混合驱动，做双主控插值网络 |
 
-> 弹簧链是**动力学自动摆动**，stack 链是**手动分层驱动**，两者常配合：主链用 spring 自动飘，多条 lite_stack 从链叠不同幅度。
+**主从配置的公共参数**：
+
+- `masterChainLocal` / `masterChainGlobal`：主链的组件名。**不是手打**，而是在 Settings 里选中主链 root 后点 "pick master" 按钮拾取。拾取会校验：必须**同类型组件**、不能选自己（防成环）、且**主链段数 ≥ 从链段数**，否则拒绝。
+  - **Local** 模式：从链拷贝主链控制器的**原始局部通道值**（IK 和 FK 都接）。
+  - **Global** 模式：从链跟随主链**累积后的世界运动**（由主链算出的 `global_out` 广播）。
+- `cnxOffset`：索引偏移。默认主链第 i 节驱动从链第 i 节；偏移后错位对齐，超出范围**自动钳到主链最后一节**（fallback，非报错）。
+- `isGlobalMaster`（stack 专有）：勾上后组件退化成**纯广播器**——只建 IK 控制器和 global 输出，跳过 FK、样条、division，自身不产出关节，只负责给下游从链发运动。
+
+> **"仅单层 stack" 的根因**：Local 模式下从链拷的是主链 `ctl` 的**局部通道值**，而主链从它自己上游继承的运动走的是**层级传递、不写进 ctl 通道**，所以爷爷链的运动传不到孙子链——源码 DESCRIPTION 明确警告 "the master has more inputs will not move the slave of the slave, only the direct slave"。做多级叠加时别指望链式传递，让每条从链**直接**指向同一个 master。
+
+> 弹簧链是**动力学自动摆动**，stack 链是**手动分层驱动**，两者常配合：主链用 spring 自动飘（`chain_spring_lite_stack_master_01` 正是为此设计，可当 `lite_chain_stack` 的主控），多条 stack 从链叠不同幅度。
 
 ---
 
