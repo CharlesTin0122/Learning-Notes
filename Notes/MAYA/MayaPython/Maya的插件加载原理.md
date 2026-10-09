@@ -126,3 +126,5 @@ C:/Program Files/Common Files/Autodesk Shared/Modules/maya/2018
 那么问题来了，如果要加载其他第三方的插件，mod文件应该放在哪个文件夹里呢？
 
 答案是哪个都不放，mod文件和插件文件一起放到插件服务器上，在启动Maya前，用CMD命令或者Python脚本给`MAYA_MODULE_PATH`环境变量额外添加一个路径指向mod文件所在的文件夹即可。
+
+> 以上是 GUI 交互环境的插件加载链路；mayapy（`maya.standalone`）无界面批处理下 `MAYA_PLUG_IN_PATH` 与 GUI 不完全一致、部分插件默认找不到的实测坑，见 [maya.standalone使用指南](maya.standalone使用指南.md)。

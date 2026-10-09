@@ -125,6 +125,8 @@ AVOID_ZERO_DIV_PRECISION # 1e-13，Maya 设 scale=0 时矩阵值实际只塌到 
 > **和原生 `maya.standalone` 的差别**：原生 `initialize` 只调用 `userSetup.py`，**不调用 `userSetup.mel`**；cymel 的初始化把 `userSetup.mel` 也补上了。
 >
 > 另一方面，`import pymel.core` 做的事远超「启动 Maya UI」（比如自动加载一堆插件），cymel 刻意不走那么远，只做最低限度的事 —— 这就是它启动快的原因。
+>
+> mayapy / 无界面批处理的完整用法（初始化、批处理下的坑、与 GUI 环境的差异）见 [maya.standalone使用指南](maya.standalone使用指南.md)。
 
 ## 四、节点包裹类
 

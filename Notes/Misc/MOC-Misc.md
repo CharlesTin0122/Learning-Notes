@@ -1,6 +1,6 @@
 # 📦 杂项 索引（MOC）
 
-> 自动生成的内容地图，共 19 篇笔记。
+> 自动生成的内容地图，共 21 篇笔记。
 
 ## 📄 根目录
 
@@ -9,6 +9,8 @@
 - [[Obsidian Markdown Examples]]
 - [[Skill Tree]]
 - [[SkillTree0]]
+- [[StrongLifts 5x5 力量训练指南]]
+- [[StrongLifts 5x5 饮食与补剂指南]]
 - [[Test Instruction（English）]]
 - [[Tian Chao's resume]]
 - [[lux 视频下载工具的使用]]

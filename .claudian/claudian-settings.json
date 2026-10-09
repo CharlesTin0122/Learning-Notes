@@ -1,8 +1,7 @@
 {
   "userName": "老田",
-  "permissionMode": "normal",
+  "permissionMode": "acceptEdits",
   "model": "opus",
-  "thinkingBudget": "medium",
   "effortLevel": "high",
   "serviceTier": "default",
   "enableAutoTitleGeneration": true,
@@ -11,11 +10,9 @@
   "excludedTags": [],
   "mediaFolder": "attachments",
   "systemPrompt": "",
-  "persistentExternalContextPaths": [],
   "sharedEnvironmentVariables": "",
   "envSnippets": [],
   "customContextLimits": {},
-  "customModelAliases": {},
   "keyboardNavigation": {
     "scrollUpKey": "w",
     "scrollDownKey": "s",
@@ -29,29 +26,115 @@
       "safeMode": "acceptEdits",
       "cliPath": "",
       "cliPathsByHost": {
-        "device:e7c14c71-3927-455e-9cbd-2cafac1af332": "C:\\ProgramData\\scoop\\apps\\nodejs\\current\\bin\\node_modules\\@anthropic-ai\\claude-code\\cli-wrapper.cjs"
+        "device-91ff11774e91367615ade1cd10c2dea15160264a8ce1207fbb4fa69ae67f60df": "C:\\ProgramData\\scoop\\apps\\nodejs\\current\\bin\\node_modules\\@anthropic-ai\\claude-code\\cli-wrapper.cjs"
       },
       "loadUserSettings": true,
       "enableChrome": false,
-      "enableBangBash": false,
       "customModels": "",
-      "defaultModel": "opus",
       "lastModel": "opus",
       "modelEnvironmentType": "opus",
       "titleModelEnvironmentType": "haiku",
       "environmentVariables": "",
-      "environmentHash": "runtime-input:v1:8f05738020a8d2aff3c294a26434055eb9fe6a4f50d4f1e158f30078cd2f3af7"
+      "environmentHash": "runtime-input:v1:8f05738020a8d2aff3c294a26434055eb9fe6a4f50d4f1e158f30078cd2f3af7",
+      "outputStyle": null,
+      "promptSuggestions": false,
+      "discoveredOutputStyles": [
+        "default",
+        "Proactive",
+        "Explanatory",
+        "Learning"
+      ],
+      "modelAliases": {},
+      "visibleModels": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "fable"
+      ],
+      "selectedModels": [
+        {
+          "value": "opus",
+          "label": "claude-opus-5-5",
+          "description": "Custom Opus model",
+          "resolvedModel": "claude-opus-5-5",
+          "reasoningMetadataResolved": true,
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "value": "fable",
+          "label": "claude-opus-5-5",
+          "description": "Custom Fable model",
+          "resolvedModel": "claude-opus-5-5",
+          "reasoningMetadataResolved": true,
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "value": "sonnet",
+          "label": "claude-sonnet-5",
+          "description": "Custom Sonnet model",
+          "resolvedModel": "claude-sonnet-5",
+          "reasoningMetadataResolved": true,
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        {
+          "value": "haiku",
+          "label": "claude-sonnet-5",
+          "description": "Custom Haiku model",
+          "resolvedModel": "claude-sonnet-5",
+          "reasoningMetadataResolved": true,
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
     },
     "codex": {
       "enabled": true,
       "safeMode": "workspace-write",
       "cliPath": "",
       "cliPathsByHost": {},
-      "customModels": "",
-      "discoveredModels": [
+      "modelAliases": {},
+      "visibleModels": [
+        "gpt-5.6-sol",
+        "gpt-5.6-terra",
+        "gpt-5.6-luna"
+      ],
+      "enableUltraEffort": false,
+      "reasoningSummary": "detailed",
+      "environmentVariables": "",
+      "environmentHash": "runtime-input:v1:ed54f4f5238abeec7f65a5da1e468c9a639e157a7d1c7753b53f54ba1196e8a0",
+      "installationMethodsByHost": {
+        "device-91ff11774e91367615ade1cd10c2dea15160264a8ce1207fbb4fa69ae67f60df": "native-windows"
+      },
+      "wslDistroOverridesByHost": {},
+      "responseStyle": "pragmatic",
+      "responseVerbosity": "default",
+      "selectedModels": [
         {
           "model": "gpt-5.6-sol",
-          "displayName": "gpt-5.6-sol",
+          "displayName": "GPT-5.6 Sol",
           "description": "gpt-5.6-sol",
           "supportedReasoningEfforts": [
             {
@@ -74,7 +157,7 @@
         },
         {
           "model": "gpt-5.6-terra",
-          "displayName": "gpt-5.6-terra",
+          "displayName": "GPT-5.6 Terra",
           "description": "gpt-5.6-terra",
           "supportedReasoningEfforts": [
             {
@@ -97,7 +180,7 @@
         },
         {
           "model": "gpt-5.6-luna",
-          "displayName": "gpt-5.6-luna",
+          "displayName": "GPT-5.6 Luna",
           "description": "gpt-5.6-luna",
           "supportedReasoningEfforts": [
             {
@@ -118,19 +201,7 @@
           ],
           "isDefault": false
         }
-      ],
-      "modelAliases": {},
-      "visibleModels": null,
-      "enableUltraEffort": false,
-      "reasoningSummary": "detailed",
-      "environmentVariables": "",
-      "environmentHash": "runtime-input:v1:ed54f4f5238abeec7f65a5da1e468c9a639e157a7d1c7753b53f54ba1196e8a0",
-      "catalogTimestamp": 1787279661286,
-      "catalogFingerprint": "2:e79c57523a7480f04a17ea84bd51dc1973289e916ab47ccdf57c1a1b7ad62be7",
-      "installationMethodsByHost": {
-        "device:e7c14c71-3927-455e-9cbd-2cafac1af332": "native-windows"
-      },
-      "wslDistroOverridesByHost": {}
+      ]
     },
     "opencode": {
       "cliPath": "",
@@ -140,14 +211,23 @@
       "environmentVariables": "OPENCODE_ENABLE_EXA=1",
       "modelAliases": {},
       "preferredThinkingByModel": {},
-      "selectedMode": "",
       "thinkingOptionsByModel": {},
-      "visibleModels": []
+      "visibleModels": [],
+      "selectedModels": []
     },
     "pi": {
       "cliPath": "",
       "cliPathsByHost": {},
-      "discoveredModels": [
+      "enabled": true,
+      "environmentHash": "",
+      "environmentVariables": "",
+      "modelAliases": {},
+      "preferredThinkingByModel": {},
+      "visibleModels": [
+        "pi:paperhub-anthropic/claude-sonnet-5",
+        "pi:paperhub-anthropic/claude-opus-5"
+      ],
+      "selectedModels": [
         {
           "api": "anthropic-messages",
           "contextWindow": 1000000,
@@ -189,172 +269,19 @@
             "medium",
             "high"
           ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 1050000,
-          "encodedId": "pi:paperhub-openai/gpt-5.6-sol",
-          "id": "gpt-5.6-sol",
-          "input": [
-            "text",
-            "image"
-          ],
-          "label": "gpt-5.6-sol (PaperHub)",
-          "maxTokens": 128000,
-          "provider": "paperhub-openai",
-          "reasoning": true,
-          "thinkingLevels": [
-            "off",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 1050000,
-          "encodedId": "pi:paperhub-openai/gpt-5.6-terra",
-          "id": "gpt-5.6-terra",
-          "input": [
-            "text",
-            "image"
-          ],
-          "label": "gpt-5.6-terra (PaperHub)",
-          "maxTokens": 128000,
-          "provider": "paperhub-openai",
-          "reasoning": true,
-          "thinkingLevels": [
-            "off",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 400000,
-          "encodedId": "pi:paperhub-openai/gpt-5.6-luna",
-          "id": "gpt-5.6-luna",
-          "input": [
-            "text"
-          ],
-          "label": "gpt-5.6-luna (PaperHub)",
-          "maxTokens": 128000,
-          "provider": "paperhub-openai",
-          "reasoning": true,
-          "thinkingLevels": [
-            "off",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 128000,
-          "encodedId": "pi:paperhub-openai/glm-5.3",
-          "id": "glm-5.3",
-          "input": [
-            "text"
-          ],
-          "label": "glm-5.3",
-          "maxTokens": 16384,
-          "provider": "paperhub-openai",
-          "reasoning": false,
-          "thinkingLevels": [
-            "off"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 128000,
-          "encodedId": "pi:paperhub-openai/kimi-k3-external",
-          "id": "kimi-k3-external",
-          "input": [
-            "text"
-          ],
-          "label": "kimi-k3-external",
-          "maxTokens": 16384,
-          "provider": "paperhub-openai",
-          "reasoning": false,
-          "thinkingLevels": [
-            "off"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 128000,
-          "encodedId": "pi:paperhub-openai/qwen3.8-max",
-          "id": "qwen3.8-max",
-          "input": [
-            "text"
-          ],
-          "label": "qwen3.8-max",
-          "maxTokens": 16384,
-          "provider": "paperhub-openai",
-          "reasoning": false,
-          "thinkingLevels": [
-            "off"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 128000,
-          "encodedId": "pi:paperhub-openai/deepseek-v4-pro-0813",
-          "id": "deepseek-v4-pro-0813",
-          "input": [
-            "text"
-          ],
-          "label": "deepseek-v4-pro-0813",
-          "maxTokens": 16384,
-          "provider": "paperhub-openai",
-          "reasoning": false,
-          "thinkingLevels": [
-            "off"
-          ]
-        },
-        {
-          "api": "openai-responses",
-          "contextWindow": 128000,
-          "encodedId": "pi:paperhub-openai/deepseek-v4-flash-0731",
-          "id": "deepseek-v4-flash-0731",
-          "input": [
-            "text"
-          ],
-          "label": "deepseek-v4-flash-0731",
-          "maxTokens": 16384,
-          "provider": "paperhub-openai",
-          "reasoning": false,
-          "thinkingLevels": [
-            "off"
-          ]
         }
-      ],
-      "enabled": true,
-      "environmentHash": "",
-      "environmentVariables": "",
-      "modelAliases": {},
-      "preferredThinkingByModel": {},
-      "toolMode": "all",
-      "visibleModels": [
-        "pi:paperhub-anthropic/claude-sonnet-5",
-        "pi:paperhub-anthropic/claude-opus-5"
       ]
     },
     "grok": {
-      "catalogsByHost": {},
       "cliPath": "",
       "cliPathsByHost": {},
       "enabled": false,
       "environmentHash": "",
       "environmentVariables": "",
       "modelAliases": {},
-      "planBasePermissionMode": "normal",
       "preferredReasoningByModel": {},
-      "visibleModels": null
+      "visibleModels": [],
+      "selectedModelsByHost": {}
     }
   },
   "settingsProvider": "claude",
@@ -373,29 +300,35 @@
     "codex": "high"
   },
   "savedProviderServiceTier": {},
-  "savedProviderThinkingBudget": {},
   "savedProviderPermissionMode": {
-    "claude": "normal",
+    "claude": "acceptEdits",
     "pi": "yolo",
     "codex": "yolo"
   },
   "pendingProviderSessionInvalidations": {},
-  "lastCustomModel": "",
-  "maxWarmAgentProcesses": 5,
   "enableAutoScroll": true,
+  "showMessageTimestamps": false,
   "deferMathRenderingDuringStreaming": true,
   "expandFileEditsByDefault": false,
   "chatViewPlacement": "right-sidebar",
+  "enableZenMode": true,
+  "zenModePosition": null,
   "enableDualPane": true,
   "dualPaneSide": "right",
   "restoreTabsOnStartup": true,
+  "skillsSynced": false,
+  "sessionManagerOrganization": "list",
+  "sessionManagerSort": "last-updated",
+  "sessionAutoArchiveAfter": "off",
+  "pinnedLinkedContentPaths": [],
+  "hiddenCommands": [],
+  "thinkingBudget": "medium",
+  "customModelAliases": {},
+  "savedProviderThinkingBudget": {},
+  "lastCustomModel": "",
   "collabEnabled": false,
   "collabProjectsFolder": "workspace",
   "collabGitPath": "",
-  "sessionManagerOrganization": "list",
-  "sessionManagerSort": "last-updated",
-  "pinnedLinkedContentPaths": [],
-  "hiddenProviderCommands": {},
   "maxTabs": 3,
   "tabBarPosition": "input"
 }

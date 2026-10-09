@@ -1,6 +1,6 @@
 # 🎨 Maya 索引（MOC）
 
-> 自动生成的内容地图，共 244 篇笔记。
+> 自动生成的内容地图，共 252 篇笔记。
 
 ## 📄 根目录
 
@@ -43,6 +43,7 @@
 - [[Spring Magic 原理简析]]
 - [[cymel与cmdx对比]]
 - [[cymel使用指南]]
+- [[maya.standalone使用指南]]
 - [[mayaPython案例]]
 - [[maya基本材质逻辑]]
 - [[maya节点学习]]
@@ -71,11 +72,13 @@
 
 ## 📁 Rigging
 
+- [[mGear Shifter 组件使用指南]]
 - [[体型匹配流程]]
 - [[绑定师面试问题]]
 
 ## 📁 ThirdPartyPlugins
 
+- [[Adonis使用指南]]
 - [[brSmoothWeights使用指南]]
 - [[brTransferWeights使用指南]]
 - [[常用插件和工具]]
@@ -145,7 +148,7 @@
 ### Rigging / 初级
 
 - [[0.00-demo目标]]
-- [[1.00-前期注意事项]]
+- [[1.00-前期注意事项和模型处理]]
 - [[1.01-Joints & Skin]]
 - [[1.02-Connection & Constraint]]
 - [[1.02-IK]]
@@ -192,6 +195,7 @@
 - [[5.0-手动修改局部旋转轴为何要zeroScaleOrient]]
 - [[6.0-joint skin和blend shape之间的转换]]
 - [[7.0-冻结变换FreezeTransformations]]
+- [[8.0-脊椎骨的绑定方案]]
 
 ### Rigging / 解决方案
 
@@ -221,6 +225,13 @@
 - [[7.0-Create Export Joints]]
 - [[8.0-绑定性能]]
 - [[9.0-HippyDrome身体articulation参考资料]]
+
+### Rigging / 高级
+
+- [[0.00-关节摆放]]
+- [[0.01-基本层级结构]]
+- [[1.01-躯干和头部绑定]]
+- [[1.02-四肢]]
 
 ### mayaUI / Pyside For Maya
 

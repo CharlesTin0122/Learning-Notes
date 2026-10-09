@@ -4,12 +4,12 @@
 
 ## 领域索引
 
-- 🎨 [[MOC-MAYA|MAYA]]（244 篇）
-- 🎮 [[MOC-Unreal|Unreal]]（246 篇）
+- 🎨 [[MOC-MAYA|MAYA]]（252 篇）
+- 🎮 [[MOC-Unreal|Unreal]]（249 篇）
 - 💻 [[MOC-program|program]]（313 篇）
 - 📐 [[MOC-math|math]]（15 篇）
 - 🎬 [[MOC-MotionBuilder|MotionBuilder]]（8 篇）
-- 📦 [[MOC-Misc|Misc]]（19 篇）
+- 📦 [[MOC-Misc|Misc]]（21 篇）
 - 💼 [[MOC-Work|Work]]（3 篇）
 
 ## 使用说明
