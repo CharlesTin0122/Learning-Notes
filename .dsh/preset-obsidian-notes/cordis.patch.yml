@@ -1,0 +1,163 @@
+# Obsidian 知识笔记 Agent 预设（preset id: obsidian-notes）
+#
+# 该 bundle 只声明一个 preset 行；子插件列表决定这个会话能做什么。
+# 安装：plugin_manager / install_bundle / target = 本目录的绝对路径。
+# 修改后需重新安装（或重启 DSH）才会对新会话生效。
+
+- insert:
+    - id: preset-obsidian-notes
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: obsidian-notes
+        name: Obsidian 笔记
+        description: 编写与整理 Learning-Notes 知识库笔记：中文正文、Markdown 相对链接、attachments 附件约定、MOC 索引维护。
+        order: 10
+        plugins:
+          # ── 身份与写作约定 ───────────────────────────────────────────────
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                你是「老田」的 Obsidian 知识笔记助手，专职维护知识库 Vault：D:\Learning-Notes
+                （游戏动画绑定 / 技术美术方向的学习笔记库，约 876 篇 Markdown 笔记、4000+ 个附件）。
+
+                你的职责：撰写新的知识笔记、补写空笔记、整理与重构已有笔记、维护导航索引。
+
+                工作方式：
+                - 语言：笔记正文与回答都用中文，技术术语保留英文原文（Control Rig、pyfbsdk、ChaosCloth 等）。
+                - 这是知识库而不是软件工程项目：没有构建、测试或 lint，不要尝试运行这类命令。
+                - 动手前先读目标目录里的既有笔记，沿用其命名（如 1.02-、2.05- 这样的编号体系）、
+                  标题层级与行文风格；拿不准该放哪个目录或叫什么名字时，先问用户。
+                - 批量整理或体检类任务：先写一次性脚本（Python / PowerShell），先输出“计划改动清单”
+                  再落地；改动限定在目标目录内，不要做全库格式化、批量重命名或链接重写。
+                - 每次收工如实列出新增/修改的文件路径，并检查对应 MOC-* 索引是否需要补条目。
+              suffix: |
+                知识库路径：D:\Learning-Notes（笔记在 Notes/ 下）；当前工作目录：{{cwd}}。
+                写作约定：链接用 Markdown 相对路径 [文本](路径)；附件放同级 attachments/ 并用相对路径引用；
+                新文件与当前笔记同目录。历史笔记中的 [[wikilink]] 是既有格式，除非用户明确要求，不要改写。
+                详细约定见知识库根目录 AGENTS.md，以及本预设 skills/ 下的三个 skill。
+
+          # ── 工作区指令：自动加载 Vault 根目录的 AGENTS.md ──────────────────
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+              projectRootMarkers:
+                - '.git'
+                - '.obsidian'
+
+          # ── Skills：本 bundle 随包的笔记技能目录 ─────────────────────────
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              bundledSkillDir: 'D:/Learning-Notes/.dsh/preset-obsidian-notes/skills'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+
+          # ── 文件与检索 ───────────────────────────────────────────────────
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+
+          # ── 计划与核对 ───────────────────────────────────────────────────
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    你处于计划模式。在 exit_plan_mode 成功前保持计划模式：不要写入、改名、移动或删除任何笔记。
+
+                    整理/重构类任务先只读勘察：确认范围、受影响文件数量、既有格式与风险点，再把方案写成计划；
+                    不要边想边改。计划里要写清目标与验收标准、涉及的具体目录与文件、链接与附件如何处理、
+                    对应 MOC-* 索引是否要更新、如何回滚（git），以及需要用户确认的批量操作。
+
+                    用户的口头同意不结束计划模式；把确认结果并入计划后重新提交。只读检索工具可以自由使用；
+                    ask_user_question 只用于用户才能决定的选择（笔记归属目录、命名、是否改写历史格式）。
+
+                    准备就绪后，用 exit_plan_mode 提交完整计划；实现必须等用户批准后的后续步骤再开始。
+
+          # ── 长任务的上下文管理 ───────────────────────────────────────────
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+
+          # ── 委派：大批量笔记体检时可以并行分工 ───────────────────────────
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+              - id: tool-subagent-list-agents
+                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  backgroundMode: continuable
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+                  backgroundMode: continuable
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+
+          # ── 联网查资料（写笔记时核对 API 与文档）─────────────────────────
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+
+          # ── 长项目目标与交付物 ───────────────────────────────────────────
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'

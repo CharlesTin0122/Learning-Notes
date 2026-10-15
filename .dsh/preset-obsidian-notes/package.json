@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-obsidian-notes-preset",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Obsidian 知识笔记 Agent 预设：为 D:\\Learning-Notes 知识库编写与整理中文笔记。",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

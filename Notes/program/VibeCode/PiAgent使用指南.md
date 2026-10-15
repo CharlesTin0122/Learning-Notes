@@ -1,24 +1,44 @@
-# Pi Agent 使用指南（含 pi-mcp-adapter 接入 DCC）
+# Pi Agent 使用指南
 
-> 适用版本：pi ≥ 0.81.x
-> 最后更新：2026-07-22
-> 官方仓库：[badlogic/pi-mono](https://github.com/badlogic/pi-mono)　官网/文档：[pi.dev](https://pi.dev)　包目录：[pi.dev/packages](https://pi.dev/packages)
+> 适用版本：**pi 1.1.0**（1.0 系列大版本，2026-10-07 发布）
+> 最后更新：2026-10-10
+> 官方仓库：[earendil-works/pi](https://github.com/earendil-works/pi)　官网/文档：[pi.dev](https://pi.dev/docs/latest)　包目录：[pi.dev/packages](https://pi.dev/packages)
+> npm 包名：`@earendil-works/pi-coding-agent`（原 `@mariozechner/...` 已更名）
+
+本篇只讲 **pi 自身**——它的设计哲学、内置能力、配置与用法。第三方扩展只在最后一节按需推荐。
 
 ---
 
-## 一、Pi 简介
+## 一、pi 是什么
 
-**Pi** 是一款极简、有主见（opinionated）的终端 AI 编码代理，作者 Mario Zechner（badlogic，libGDX 作者），现由 Earendil 公司维护（Armin Ronacher 亦参与开发）。
+**pi** 是一款极简、有主见（opinionated）的终端 AI 编码代理。作者 Mario Zechner（badlogic，libGDX 作者），现由 **Earendil** 公司维护（Armin Ronacher 团队参与），Mario 仍是股东并主管技术。
 
-核心哲学：**"让 pi 适应你的工作流，而不是你去适应它"**。
+一句话哲学：**"核心保持极小，把工作流交给扩展/技能/包去长"**。它不在核心里堆功能，而是给你一副干净的骨架，缺什么自己补。
 
-- **极简默认**：默认只给模型 4 个工具——`read` / `write` / `edit` / `bash`，不内置子代理、plan mode、MCP 等功能
-- **渐进式披露**：复杂能力放在外部脚本/CLI 里，agent 需要时用 bash 调用，只在必要时付出 token 成本
-- **自扩展**：可以直接让 pi 给自己写 TypeScript 扩展；社区能力通过 Pi Packages 补充
+### 1.1 默认形态
+
+- **默认只给模型 4 个工具**：`read` / `write` / `edit` / `bash`（`grep` / `find` / `ls` 等只读工具按需开启）
+- **渐进式披露**：复杂能力可放进扩展、skill 或脚本里，agent 需要时再调用，只在必要时付出 token 成本
+- **自扩展**：pi 可以直接给自己写 TypeScript 扩展；社区能力通过 Pi Packages 补充
 - **四种运行模式**：交互 TUI、print/JSON（`pi -p`，无头）、RPC（进程集成）、SDK（嵌入自己的应用）
-- **无内置权限系统**：默认以启动用户的权限裸跑，需要隔离时官方建议容器化（Docker / micro-VM / OpenShell）
+- **无内置权限系统**：默认以启动用户的权限裸跑；需要隔离时官方建议容器化（Docker / micro-VM / OpenShell），或装权限类扩展
 
-### monorepo 包结构（嵌入开发时才需要关心）
+官方明确"**不做**"的清单（由扩展补）：子代理、权限弹窗、plan mode、todo、后台 bash。这是**设计选择**，不是缺陷。
+
+### 1.2 重要版本线：0.87 → 0.99 → 1.0 → 1.1
+
+理解 1.0 之后的形态，必须先知道 0.99/1.0 把哪些能力**收进了本体**：
+
+| 版本 | 关键变化 |
+|---|---|
+| 0.99 | **内置 MCP + Codemode + tool search**（作为"内置扩展"随包发布）、系统主题、Sign in with ChatGPT、虚拟模型、classifier 模型 |
+| 1.0 | **全屏 TUI 成为默认**、Codemode 瘦身约 40% prompt token、Codemode 图像生成、MCP OAuth 加固、`quietStartup: "header"`、Anthropic 复制代码登录 |
+| 1.0.x | 工具通配符 `*` 与 `--no-mcp`、Codemode 图片落盘、Azure provider 更名、Nix flake、MCP 项目级覆盖、CIMD OAuth、任意工具的自定义渲染器 |
+| 1.1 | **程序状态上报（OSC 7501）**、`--tools` 支持 `+name/-name` 增量调整、Claude Haiku 5.5、GPT-6 Luna classifier、llama.cpp 原生决策模型 |
+
+> 因此：**搜索"pi + MCP"时命中的 `pi-mcp-adapter` 类扩展教程已过时**——MCP 现在是本体能力（见第五节）。本机旧配置里若还留着 pi-mcp-adapter，两条路径会同时生效、同名工具出现两次，排查前先确认走的是哪条。
+
+### 1.3 monorepo 包结构（嵌入开发时才需要关心）
 
 | 包 | 作用 |
 |---|---|
@@ -27,206 +47,283 @@
 | `@earendil-works/pi-ai` | 统一多供应商 LLM API（OpenAI / Anthropic / Google …） |
 | `@earendil-works/pi-tui` | 差分渲染的终端 UI 库 |
 
-### 与 oh-my-pi（omp）的关系
-
-[oh-my-pi](https://github.com/can1357/oh-my-pi)（作者 can1357）是 Pi 的功能大幅扩展 fork，走"全家桶"路线：TypeScript + 约 8 万行 Rust 核心、Bun 运行时、hash 锚定编辑、LSP/DAP 深度集成、双内核代码执行。一句话对比：**Pi 是"给你一个干净的骨架，自己长肉"；omp 是"肉都长好了，还练过"**。Pi 缺的能力（LSP、hash 编辑、子代理等）大多可以通过 Pi Packages 补回来。
-
-> 本篇是 Pi（极简自组装路线）的指南；omp 的安装配置、中转站多 provider 方案、MCP 排查与 Python 开发实测见 [oh-my-pi使用指南](oh-my-pi使用指南.md)。两者可并存，且共用同一份 key 与 MCP 声明。
-
 ---
 
-## 二、安装
+## 二、安装与升级
+
+### 2.1 安装
 
 ```bash
 # npm 全局安装（--ignore-scripts 禁用依赖生命周期脚本，pi 正常安装不需要它们）
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
-# 或一键脚本（macOS / Linux）
+# 一键安装器（macOS / Linux，会装"受管安装"，钉住全部依赖）
 curl -fsSL https://pi.dev/install.sh | sh
+
+# Nix（1.0.1+）
+nix run github:earendil-works/pi/stable
 ```
 
-### Windows 注意事项
+> `pi update` 在 npm 全局安装上会**建议迁移到安装器的受管安装**（受管安装钉住依赖、原子更新、只保留新旧两个版本）。npm 安装不再附带 `npm-shrinkwrap.json`，依赖不钉死。
 
-pi 在 Windows 上**必须有 bash**，按以下顺序查找：
+### 2.2 升级命令族
 
-1. `~/.pi/agent/settings.json` 里的自定义 `shellPath`
-2. Git Bash（`C:\Program Files\Git\bin\bash.exe`）← 装了 Git for Windows 即开箱可用
-3. PATH 上的 `bash.exe`（Cygwin / MSYS2 / WSL）
+```bash
+pi update                 # 只更新 pi 本体（= pi update --self）
+pi update --extensions    # 只更新扩展包 + 对齐钉住的 git ref
+pi update --all           # 本体 + 包一起
+pi update --models        # 只刷新模型目录
+pi update npm:@foo/bar    # 更新单个包
+```
 
-### 认证
+装包可钉版本：`pi install npm:pkg@x.y.z` 或 `pi install git:host/user/repo@ref`。
+
+### 2.3 Windows 注意
+
+- pi **需要 bash**：自动查找顺序为 `settings.json` 的 `shellPath` → Git Bash（`C:\Program Files\Git\bin\bash.exe`）→ PATH 上的 `bash.exe`。装了 Git for Windows 即开箱可用。
+- 1.0 起另有**原生 `powershell` 工具**（Windows 可选），可在 `defaultTools` 里用 `powershell` 取代或补充 `bash`。
+- Windows 路径在 JSON 里必须用正斜杠或双反斜杠转义。
+
+```json
+{ "shellPath": "C:/Program Files/Git/bin/bash.exe" }
+```
+
+### 2.4 认证
 
 ```bash
 # 方式一：环境变量 API key
 export ANTHROPIC_API_KEY=sk-ant-...
 pi
 
-# 方式二：订阅登录（交互模式内）
+# 方式二：交互内登录（订阅 / API key / OAuth 都走这里）
 pi
-/login   # 选择 provider
+/login
 ```
+
+`/login` 支持订阅登录（Claude Pro/Max、ChatGPT Plus/Pro、GitHub Copilot）、API key 落盘（`~/.pi/agent/auth.json`）、OAuth。1.0 起 `/login` 顶层还提供 **Radius** 与 **Anthropic 复制代码登录**（浏览器在另一台机器时用）。
 
 模型切换：`/model` 或 `Ctrl+L`；强制刷新模型目录：`pi update --models`。
 
----
+### 2.5 网络（代理）
 
-## 三、基本使用
+pi 本体支持代理设置（全局）：
 
-### 3.1 交互模式常用命令
-
-| 命令/快捷键 | 作用 |
-|---|---|
-| `/login` | 订阅登录 |
-| `/model`（`Ctrl+L`） | 切换模型 |
-| `/mcp` | MCP 服务器面板（装 pi-mcp-adapter 后可用） |
-| `Tab` 补全 / 消息队列 | 输入体验同主流 agent |
-
-### 3.2 无头模式（脚本化/验证用）
-
-```bash
-# -p：执行单条 prompt 后退出，适合自动化与验证
-pi -p "运行测试并报告结果"
+```json
+{ "httpProxy": "http://127.0.0.1:7897" }
 ```
 
-### 3.3 配置文件位置
-
-- 全局设置：`~/.pi/agent/settings.json`（默认 provider/model、已装 packages 列表）
-- 会话记录：`~/.pi/sessions/`
-- Skills：`~/.pi/skills/`
+> 注意：这只作用于 **pi 自己**的请求。`pi install` 走的是 npm，npm **不读系统代理**，需要在 `~/.npmrc` 里单独写 `proxy` / `https-proxy`（否则走直连，装大体积原生包必超时）。
 
 ---
 
-## 四、Pi Packages 生态
+## 三、四种运行模式
 
-pi 的扩展体系：**Extensions（TypeScript）、Skills、Prompt Templates、Themes**，都可以打包成 Pi Package 通过 npm 或 git 分发。安装方式：
+| 模式 | 入口 | 用途 |
+|---|---|---|
+| 交互 TUI | `pi` | 日常使用；**1.0 起默认全屏**，`tuiMode: "regular"` 或 `--tui-mode regular` 回到普通滚动缓冲 |
+| Print | `pi -p "..."` | 单轮无头执行，stdout 出结果；脚本化/验证首选 |
+| JSON | `pi --mode json` | 逐行事件输出，供外部程序消费 |
+| RPC | `pi --mode rpc` | stdin/stdout 上的 RPC，进程集成 |
 
-```bash
-pi install npm:<包名>    # 装完重启 pi 生效
-```
-
-官方目录 [pi.dev/packages](https://pi.dev/packages) 收录约 50 个包（2026-07），精选如下：
-
-### 强烈推荐（前 5 个本机已装 ✅，后 2 个见下方小节）
-
-| 包                    | 功能                                                            |
-| -------------------- | ------------------------------------------------------------- |
-| **pi-mcp-adapter**   | MCP 协议适配器，单个 `mcp` 代理工具（约 200 token）按需发现/调用 MCP 工具，server 懒启动 |
-| **pi-subagents**     | 子代理：链式、并行执行、TUI 澄清                                            |
-| **pi-web-access**    | 网页搜索/抓取、GitHub clone、PDF 提取、YouTube 理解                        |
-| **pi-lens**          | 实时代码反馈：LSP、linter、格式化、类型检查（弥补 pi 无内置 LSP 的短板）                 |
-| **cc-safety-net**    | hook 拦截危险 git / 文件系统命令（pi 无权限系统，建议必装）                         |
-| **pi-hermes-memory** | 持久记忆 + 会话搜索 + 密钥扫描（详见 [4.1 节](#41-pi-hermes-memory持久记忆)）      |
-
-### 按需选装
-
-| 包                                  | 功能                                           |
-| ---------------------------------- | -------------------------------------------- |
-| pi-readseek / pi-hashline-edit-pro | hash 锚定读写/编辑，弱模型编辑命中率大幅提升（omp 招牌功能移植）        |
-| pi-distill                         | 工具输出蒸馏，省 token                               |
-| context-mode                       | 号称省 98% 上下文 + FTS5 知识库，跨多款 agent 通用          |
-| @gotgenes/pi-permission-system     | 系统化权限审批（与 cc-safety-net 二选一）                 |
-| pi-simplify                        | 审查最近改动代码的质量                                  |
-| pi-crew                            | 多 agent 团队 + git worktree 编排                 |
-| pi-llama-cpp                       | 接本地 llama.cpp 模型                             |
-| pi-vault-mind                      | Obsidian 库监听 + 向量/FTS 检索（对本知识库场景值得留意）        |
-| superpowers-zh                     | superpowers 完整汉化 + 中文原创 skills               |
-| gentle-pi                          | "高级架构师" harness：SDD/OpenSpec + 严格 TDD + 评审护栏 |
-
-### 4.1 pi-hermes-memory（持久记忆）
-
-> npm：`pi-hermes-memory`（v0.8.2，MIT，月下载约 1.7 万，693 个测试）
-> 从 **Hermes Agent** 移植而来 —— pi 版的 Hermes 记忆体系。
-
-pi 裸装是"金鱼记忆"，关掉 session 全忘；此扩展补齐跨会话上下文能力：
-
-| 功能 | 说明 |
-|---|---|
-| 持久记忆（MEMORY.md / USER.md） | 事实、偏好、纠错各 5,000 字符上限，双层：全局 + 每项目 |
-| 会话搜索 | SQLite FTS5 全文检索所有历史对话（"之前讨论过的 auth 在哪"） |
-| 程序性技能 | 以 pi 原生 `SKILL.md` 保存"怎么解决的"，无字数上限 |
-| 后台学习 | 每 10 轮（或 15 次工具调用）自动复盘保存；用户纠错立即保存 |
-| 自动整合 | 记忆满时自动合并旧条目而不是报错，条目带时间戳判断陈旧度 |
-| 密钥扫描 | API key / token / SSH key 禁止写入持久层；所有写入过内容扫描防注入 |
-| 扩展存储 | 超出核心 5,000 字符限制的部分进无限量可搜索存储 |
+Print 模式还会读取管道输入并合并进初始提示：
 
 ```bash
-pi install npm:pi-hermes-memory
-# 重启 pi 后：
-/memory-index-sessions   # 一次性索引历史会话
-/memory-sync-markdown    # 可选：把旧 Markdown 记忆回填进 SQLite
-/memory-interview        # 可选：问答式快速建立个人 profile
+cat README.md | pi -p "总结这段文字"
+pi -p @screenshot.png "这张图里是什么？"
 ```
 
-注意事项：
-
-- 数据存在 `~/.pi/agent/pi-hermes-memory/`，与 Hermes Agent 本体的记忆是**两套独立数据**，不互通
-- 从 v0.7.10 之前的版本升级会自动迁移旧目录（`~/.pi/agent/memory` → `pi-hermes-memory/`），启动一次即可
-
-### 4.2 @ayulab/pi-rewind（检查点回滚）
-
-> npm：`@ayulab/pi-rewind`（v0.4.6，GPL-3.0，零第三方依赖，自带 `@ayulab/pi-checkpoint` 引擎）
-> 补齐 pi 相对 Claude Code 的原生短板：checkpoint / 后悔药。
-
-每轮对话前后自动对工作区拍快照（基于 Git commit），`/rewind` 打开带文件变更统计的交互式检查点列表，恢复范围三选一：
-
-| 恢复选项 | 场景 |
-|---|---|
-| 代码 + 对话一起回滚 | agent 改崩了，整轮撤销重来 |
-| 只回滚对话 | 回到早先的思路分叉点，但保留现在的文件 |
-| 只回滚代码 | 对话继续，文件回到某个检查点（修好代码后重试同一提示） |
-
-```bash
-pi install npm:@ayulab/pi-rewind
-# 重启 pi 后：
-/rewind       # 交互式检查点列表（含文件变更统计）
-/checkpoint   # 检查点存储管理器（Ctrl+D 删除、Ctrl+P 切换路径显示）
-```
-
-配合 pi 原生树状 session（`/tree`）可做分支实验——试两种实现方案再择优；`ayu.rewind.restoreOnTree` 可配 `never` / `ask` / `always` 控制树导航时是否同步文件状态。fork/clone 会自动复制检查点存储。
-
-注意事项：
-
-- 基于 Git commit 做快照，**不要在超大目录**（如美术资产原始文件目录）里跑 pi + rewind，快照开销大；X12RigAnimTools 这类正常 git 仓库无问题
-- `/resume`、`pi -r` 打开旧会话默认只恢复对话，文件恢复需显式开启 `ayu.checkpoint.restoreOnResume`
-- 删除检查点存储会保留 pi 会话记录，但该会话的文件恢复能力随之失效
-- GPL-3.0 许可 —— 本地工具使用无影响，不传染项目代码
-
-> 💡 pi 包是能执行任意代码的 TypeScript 扩展（官方页面也有安全提示），装第三方包前扫一眼源码是好习惯。
+SDK 见 1.3 的包结构，可在自己的应用里嵌入 pi 的 agent 循环。
 
 ---
 
-## 五、pi-mcp-adapter 接入 Maya / MotionBuilder（实测配置）
+## 四、内置工具与 Codemode（核心能力）
 
-### 5.1 为什么用 MCP 桥
+### 4.1 内置工具
 
-Maya / MoBu 的代码必须在 DCC 进程内验证（`import pyfbsdk` 在独立进程直接失败），pi 本身碰不到 DCC；通过 pi-mcp-adapter 把自建的 maya-mcp / mobu-mcp server 接进来即可。
+| 工具 | 作用 |
+|---|---|
+| `read` | 读文本文件与支持的图片 |
+| `bash` | 执行 shell 命令 |
+| `powershell` | Windows 上执行 PowerShell 命令 |
+| `edit` | 对已有文件做精确文本替换 |
+| `write` | 新建或覆盖文件 |
+| `grep` | 搜索文件内容 |
+| `find` | 按 glob 查找路径 |
+| `ls` | 列目录 |
 
-### 5.2 配置文件与优先级
+**默认启用**为 `read` / `bash` / `edit` / `write`；`grep` / `find` / `ls` / `powershell` / `codemode` 通过 `defaultTools` 或 `--tools` 开启。
 
-pi-mcp-adapter 读取标准 MCP 配置，优先级（后者覆盖前者）：
+选择工具的三条路径：
 
-1. `~/.config/mcp/mcp.json`（用户全局共享）
-2. `~/.pi/agent/mcp.json`（Pi 全局覆盖）
-3. `.mcp.json`（项目共享）
-4. `.pi/mcp.json`（Pi 项目覆盖）
+```bash
+pi --tools read,bash,edit,write "..."     # 严格白名单（替换默认）
+pi --tools +codemode,-write "..."          # 1.1：增量调整默认集（加 codemode、去 write）
+pi --exclude-tools 'mcp__*' "..."          # 从结果里剔除（支持通配符）
+pi --no-builtin-tools                      # 关掉内置工具，保留扩展工具
+pi --no-tools                              # 全关
+```
 
-也支持 `imports` 直接吸收 Cursor / Claude Code / Codex 等宿主的既有配置（`/mcp setup` 引导导入）。
+对应设置项 `defaultTools`：
 
-### 5.3 本机实测配置（`~/.pi/agent/mcp.json`）
+```json
+{ "defaultTools": ["read", "bash", "edit", "write", "+codemode"] }
+```
+
+### 4.2 Codemode（0.99 起，1.0 瘦身）
+
+`codemode` 让模型**写一段 JavaScript 去调用其它工具**，在 **QuickJS 沙箱**里跑。核心价值：**只有脚本的输出回到模型上下文**——于是可以并行调用、在返回前过滤大输出、大幅省 token。
+
+```bash
+# 不依赖 MCP 也能单独启用
+pi --tools +codemode    # 或 settings.json: "defaultTools": ["+codemode"]
+```
+
+脚本内的全局对象：
+
+| 全局 | 作用 |
+|---|---|
+| `tools.<name>(args)` | 调用任一工具（`bash` / `read` / MCP 工具…）；名字里非法字符变 `_` |
+| `text(v)` / `image(v)` | 往输出里加文本 / 图片 |
+| `console.log(...)` | 追加到 `<console_output>` 块 |
+| `store(k,v)` / `load(k)` | 跨 codemode 调用保存小 JSON 值 |
+| `ALL_TOOLS` | 全部可调用工具（含描述未列出的） |
+| `searchTools(query,{limit,namespace})` | BM25 排序检索工具（异步） |
+| `describeTool(name)` / `describeNamespace(name)` | 取单个工具 / 一个命名空间（如某 MCP server）的描述与声明 |
+| `models` | 调用非 LLM 模型：classifier、图像生成 |
+
+`models` 的三种用法：
+
+```js
+// 1) 分类：一次调用回答多个问题（choice / score / bool）
+const jev = await models.getModelOfType("classifier", "typesafe", "jev-latest");
+const r = await models.classify(jev, {
+  state: { message: "..." },
+  questions: {
+    sentiment: { type: "choice", instructions: "用户情绪？",
+                 criteria: { positive: "满意", negative: "不满", neutral: "中性" } },
+  },
+});
+
+// 2) 图像生成（用会话凭据调图像模型，结果用 image() 展示）
+const imgs = await models.generateImages(modelInfo, { input: [{ type: "text", text: "..." }] });
+image(imgs.output[0]);
+
+// 3) 查目录
+await models.getAvailableOfType("classifier");   // 有可用凭据的
+```
+
+关键点：
+
+- **只有脚本输出进模型上下文**——因此适合"跑 10 个命令只汇报一行"。
+- `bash` 的**结构化输出**：脚本里拿到 `{ output, truncated, full_output_path?, exit_code, wall_time_seconds }`，`output` 最多 **1 MiB**（模型直连只看到 2000 行 / 50 KB）。
+- `codemode` 描述里列出的工具声明共享约 **3000 token** 预算（`codemode.inlineBudget`），所以描述不会随 MCP server 连接而变化。
+- 错误信息会**给出恢复方法**（拼错的工具名会提示最接近的名字）。
+
+### 4.3 Tool search 与工具暴露（exposure）
+
+`tool_search` 是另一个内置扩展：它**检索"未声明给模型"的工具，并把命中项声明给下一次调用**。与 MCP 配合用于"大工具集、不想常驻系统提示词"的场景。工具暴露级别（`exposure`）：
+
+| 级别 | 行为 | 典型用途 |
+|---|---|---|
+| `codemode`（默认） | 只能从 codemode 脚本调用，不声明给模型 | 一般 MCP server |
+| `deferred` | 直到 `tool_search` 命中才声明 | 大 server，发现后想直接调用 |
+| `direct` | 像内置工具一样直接声明给模型 | 小而常用的工具集 |
+| `hidden` | 注册但不可达 | 临时停用 |
+
+`toolExposure` 可按工具名/通配符细粒度覆盖，例如：
 
 ```json
 {
-  "settings": { "toolPrefix": "short", "idleTimeout": 30 },
+  "mcpServers": {
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "exposure": "deferred",
+      "toolExposure": { "search_code": "direct", "get_*": "codemode", "delete_*": "hidden" }
+    }
+  }
+}
+```
+
+---
+
+## 五、内置 MCP（0.99 起，1.0 加固）
+
+pi **本体**支持 MCP，走 **stdio 或 streamable HTTP**（旧 SSE 传输不支持）。这与 0.99 之前的第三方 `pi-mcp-adapter` 扩展是**两条不同路径**——排查问题前先确认哪条在暴露工具。
+
+### 5.1 配置文件与优先级
+
+| 位置 | 作用域 |
+|---|---|
+| `~/.pi/agent/mcp.json` | 用户全局（推荐写这里） |
+| `.pi/mcp.json` | 项目级（**项目信任后**才读取；同名条目覆盖用户级） |
+
+项目条目若**不含** `command` / `url` / `type`，则只覆盖同名用户级 server 的 `enabled` / `exposure` / `toolExposure`，其余（`env` / `headers` / `auth`）保留——用于"某个项目里关掉某 server"。
+
+### 5.2 命令行管理
+
+```bash
+pi mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .
+pi mcp add docs --url https://example.com/mcp --bearer-token-env-var DOCS_TOKEN
+pi mcp add -l tools --env API_KEY='${TOOLS_KEY}' -- uvx tools-mcp   # -l = 写项目级
+pi mcp list [--json]          # 连接每个启用的 server，打印状态/工具/错误
+pi mcp login <server>         # OAuth 登录（默认等 300s）
+pi mcp logout <server>
+pi mcp remove <server>
+```
+
+交互内用 `/mcp` 查看连接、登录、重连、改 exposure、启停 server；会话外改动后 `/reload`。
+
+### 5.3 server 配置项
+
+stdio：`command` / `args` / `env` / `cwd`。HTTP：`url` / `headers` / `oauth`。两者通用：
+
+- `timeout`：**单请求超时秒数（默认 60）**，进度通知会重置
+- `enabled: false`：保留条目但不连接
+- `exposure` / `toolExposure`：工具暴露级别（见 4.3）
+- `description`：一句话说明，用于系统提示词里的 server 列表、tool search 排序、`describeNamespace()`
+
+### 5.4 迁移与 OAuth
+
+- 迁移：Claude Desktop / Claude Code / Cursor 的 `mcpServers` **直接复制**；VS Code 从顶层 `servers` 搬、`${input:...}` 改环境变量；Codex TOML 转 JSON；OpenCode `type: local/remote` 分别转 stdio/url。
+- OAuth 加固（1.0）：`oauth.authServerMetadataUrl`、RFC 9207 `iss` 校验、凭据**按 server 名+URL 分开存**、step-up 登录保留已授 scope；`clientRegistration: "cimd"`（1.0.1）用 pi.dev 的 Client ID 元数据文档识别 pi。
+
+### 5.5 本机实测配置（`~/.pi/agent/mcp.json`）
+
+采用**内置 MCP** 格式（注意 `timeout` 单位是秒、`exposure` 是内置概念，与旧 `pi-mcp-adapter` 的 `requestTimeoutMs` / `lifecycle` 不同）：
+
+```json
+{
   "mcpServers": {
     "maya-mcp": {
+      "type": "stdio",
       "command": "C:/Users/dalaotian/Documents/maya/scripts/mayaMCP/mayaMcpServer/maya_mcp_server.exe",
-      "lifecycle": "lazy",
-      "requestTimeoutMs": 120000
+      "timeout": 120,
+      "exposure": "direct",
+      "description": "Maya 场景操作与脚本执行（MayaMCP）。",
+      "enabled": true
     },
     "mobu-mcp": {
-      "command": "C:/Users/dalaotian/AppData/Local/hermes/hermes-agent/venv/Scripts/python.exe",
+      "type": "stdio",
+      "command": "D:/Code/MoBuMCP/.venv/Scripts/python.exe",
       "args": ["D:/Code/MoBuMCP/server/mobu_mcp_server.py"],
-      "lifecycle": "lazy",
-      "requestTimeoutMs": 120000
+      "timeout": 120,
+      "exposure": "direct",
+      "description": "MotionBuilder 场景操作与脚本执行（MoBuMCP）。",
+      "enabled": true
+    },
+    "context7": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "exposure": "direct",
+      "description": "查询最新版本的库与框架文档及代码示例。",
+      "enabled": true
+    },
+    "grep": {
+      "url": "https://mcp.grep.app",
+      "exposure": "direct",
+      "description": "在公开 GitHub 仓库中搜索真实代码片段。",
+      "enabled": true
     }
   }
 }
@@ -234,44 +331,290 @@ pi-mcp-adapter 读取标准 MCP 配置，优先级（后者覆盖前者）：
 
 配置要点：
 
-- **`lifecycle: "lazy"`**（默认）：pi 启动不连接，第一次调用工具时才拉起 server；工具元数据有磁盘缓存，search/describe 不需要活连接
-- **`requestTimeoutMs: 120000`**：DCC 里跑重脚本（加载 DNA 等）默认超时不够，放宽到 2 分钟
-- **`idleTimeout: 30`**：空闲 30 分钟才断开，避免来回切任务反复重启 server
-- MoBu 侧前提：MoBuMCP 监听器需在 MoBu GUI 内手动启动（TCP 4600），播放/模态框会阻塞 OnUIIdle 任务
+- **`exposure: "direct"`**：本机把 DCC 等工具直接声明给模型（免检索）；工具少而常用时合适。工具数量大时改成 `codemode`（默认）或 `deferred` 更省 token。
+- **`timeout: 120`**：DCC 里跑重脚本（加载 DNA 等）默认 60s 不够，放宽到 2 分钟。
+- DCC 类前提：MoBu 侧监听器需在 MoBu GUI 内手动启动（TCP 4600），播放/模态框会阻塞 OnUIIdle 任务。
 
-### 5.4 agent 侧用法（两段式）
-
-```js
-// 1. 发现工具（空参数 = 列出所有 server 状态）
-mcp({ search: "maya" })
-
-// 2. 调用工具 —— 注意 args 是 JSON 字符串，不是对象！
-mcp({ tool: "maya_mcp_run_python_code_in_maya", args: '{"python_code": "...", "main_function": "..."}' })
-```
-
-如需让 DCC 工具直接出现在一级工具列表（免 search），在 server 配置加 `"directTools": true`，代价是每个工具约 150-300 token 常驻系统提示词。
-
-### 5.5 验证结果（2026-07-22 实测通过）
+验证：
 
 ```bash
 pi -p "调用 mcp 工具检查 Maya 与 MoBu 状态"
+# Maya 2024 → {'maya_version': '2024', 'python_version': '3.10.8 ...'}
+# MoBu 2019 → {"connected": true, 'mobu_version': 19000.0, ...}
 ```
 
-| 目标 | 返回 |
-|---|---|
-| Maya 2024 | `{'maya_version': '2024', 'python_version': '3.10.8 ...'}` |
-| MoBu 2019 | `{"connected": true, 'mobu_version': 19000.0, 'python_version': '2.7.11'}` |
+> 一级工具名会做 server 前缀化，例如 `mcp__radius__search`。codemode 脚本里把它写成 `tools.mcp__radius__search`。
 
 ---
 
-## 六、坑点与注意事项
+## 六、会话：树、分支、压缩
 
-1. **`mcp` 工具的 `args` 参数是 JSON 字符串**，写成对象会报错。
-2. **pi 无任何权限防护**，在重要仓库（美术资产库等）使用前先装 cc-safety-net 或权限扩展。
-3. **新 server 首次配 `directTools` 时缓存不存在**，工具会先回落到 proxy 模式，用 `/mcp reconnect <server>` 强制建缓存。
-4. **MCP 输出守卫**：默认单条工具输出截断到 50 KiB / 2000 行，超出部分落盘临时文件（路径附在结果里）；可用 `settings.outputGuard` 调整。
-5. Windows 上 pi 依赖 bash，PowerShell-only 环境需先装 Git for Windows。
-6. 各 pi session 各自拉起独立的 MCP server 进程（暂不支持跨 session 共享），多开 pi 时注意 DCC 监听端口冲突。
+会话自动存到 `~/.pi/agent/sessions/`，按工作目录组织。
+
+```bash
+pi -c                    # 继续最近一次会话
+pi -r                    # 浏览并选择会话
+pi --session <path|id>   # 指定会话文件或 ID
+pi --fork <path|id>      # 从一个会话 fork 出新会话
+pi --no-session          # 临时会话，不保存
+pi --name "my task"      # 设置会话显示名
+```
+
+会话内命令：
+
+| 命令 | 作用 |
+|---|---|
+| `/session` | 显示会话文件、ID、消息数、token、成本 |
+| `/tree` | 跳转到会话树的任意节点并从那里继续（可汇总被放弃的分支） |
+| `/fork` | 从某条更早的用户消息新建会话 |
+| `/clone` | 把当前活跃分支复制成新会话文件 |
+| `/compact [prompt]` | 手动压缩上下文，可带自定义指令 |
+| `/export [file]` / `/import <file>` | 导出（HTML/JSONL）/ 导入会话 |
+| `/share` | 上传为私有 GitHub gist，生成可分享 HTML 链接 |
+| `/resume` / `/new` / `/name <name>` | 恢复 / 新建 / 命名 |
+
+- **压缩（compaction）**：超过阈值自动压缩旧消息；`compaction.enabled` / `reserveTokens` / `keepRecentTokens` 可调。溢出（overflow）时会压缩后重试一次。
+- **分支汇总**：`/tree` 导航时可为被放弃的分支生成摘要（`branchSummary.*`）。
+
+### 消息队列（回合中可继续投喂）
+
+| 操作 | 作用 |
+|---|---|
+| `Enter` | 排队一条**转向（steering）**消息，本轮工具调用结束后送达 |
+| `Alt+Enter` | 排队一条**跟进（follow-up）**消息，agent 全部工作结束后送达 |
+| `Esc` | 中止，并把已排队消息还原到编辑器 |
+| `Alt+Up` | 取回已排队消息 |
+
+投递时机由 `steeringMode` / `followUpMode`（`all` / `one-at-a-time`）控制。
+
+### 项目信任（Project Trust）
+
+首次进入**含项目级配置/资源**的目录时，pi 会询问是否信任。信任后才加载 `.pi/settings.json`、`.pi` 资源、安装缺失的项目包、执行项目扩展。决定存 `~/.pi/agent/trust.json`。无头模式（`-p` / JSON / RPC）不弹窗，按 `defaultProjectTrust`（`ask` / `always` / `never`）处理；单次可 `-a` / `-na` 覆盖。
+
+---
+
+## 七、上下文与可扩展资源
+
+### 7.1 上下文文件（AGENTS.md）
+
+启动时加载：
+
+- `~/.pi/agent/AGENTS.md`（全局）
+- 从当前目录向上逐级父目录的 `AGENTS.md` 或 `CLAUDE.md`
+- 当前目录
+
+若某目录存在 `AGENTS.override.md`，该目录**改用它**（其余目录照常叠加）。用于写项目约定、命令、安全规则。`-nc` / `--no-context-files` 关闭。
+
+### 7.2 系统提示词
+
+- `.pi/SYSTEM.md`（项目）/ `~/.pi/agent/SYSTEM.md`（全局）：**替换**默认系统提示词
+- `APPEND_SYSTEM.md`（同上两处）：**追加**
+
+### 7.3 技能 / 提示模板 / 主题
+
+- **Skills**：Markdown 程序性知识，作为 `/skill:name` 命令可用。
+- **Prompt templates**：`/templatename` 展开。
+- **Themes**：1.0 起默认 **system 主题**（取终端调色板），另有 `dark` / `light` 与自定义 JSON 主题。
+
+### 7.4 扩展（Extensions）
+
+TypeScript 模块，**无需编译**（jiti 加载）。入口：`~/.pi/agent/extensions/*.ts`（全局）或 `.pi/extensions/*.ts`（项目，信任后加载）。快速试跑用 `pi -e ./my-extension.ts`。
+
+能力：注册自定义工具（`pi.registerTool`）、拦截/阻止工具调用、注入上下文、自定义压缩、`ctx.ui` 交互、自定义 TUI 组件、注册命令/快捷键/flag、状态持久化、自定义渲染。
+
+```typescript
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+
+export default function (pi: ExtensionAPI) {
+  pi.on("tool_call", async (event, ctx) => {
+    if (event.toolName === "bash" && event.input.command?.includes("rm -rf")) {
+      const ok = await ctx.ui.confirm("危险!", "允许 rm -rf？");
+      if (!ok) return { block: true, reason: "Blocked by user" };
+    }
+  });
+
+  pi.registerTool({
+    name: "greet", label: "Greet", description: "按名字打招呼",
+    parameters: Type.Object({ name: Type.String() }),
+    async execute(id, params) {
+      return { content: [{ type: "text", text: `Hello, ${params.name}!` }], details: {} };
+    },
+  });
+}
+```
+
+> 扩展以你的完整权限运行、可执行任意代码。只装信任来源的扩展。`/reload` 可热重载自动发现位置的扩展。
+
+### 7.5 Pi Packages
+
+扩展 / 技能 / 提示模板 / 主题的**打包分发单位**（npm / git / 本地路径）。
+
+```bash
+pi install npm:@example/pi-tools@1.0.0
+pi install git:github.com/example/pi-tools@v1
+pi install ./local-package
+pi -e npm:@example/pi-tools     # 仅本次运行加载，不入 settings
+pi list                         # 已装包
+pi remove npm:@example/pi-tools
+pi config                       # 启/停包内资源（含内置扩展）
+```
+
+个人安装写入 `~/.pi/agent/settings.json` 的 `packages`；`-l` 写项目级 `.pi/settings.json`（信任后读取）。包可声明自己的运行时依赖。
+
+---
+
+## 八、模型与 Provider
+
+### 8.1 选择与切换
+
+- `/model`（或 Ctrl+L）切换模型；`/scoped-models` 管理 Ctrl+P 循环集合；`--models` / `enabledModels` 限定循环范围
+- 模型可带思考等级简写：`--model sonnet:high`
+- 刷新模型目录：`pi update --models`
+
+### 8.2 思考等级
+
+`off` / `minimal` / `low` / `medium` / `high` / `xhigh` / `max`。Shift+Tab 循环切换。默认在 `defaultThinkingLevel` 设置。可用 `thinkingBudgets` 为各等级定制 token 预算：
+
+```json
+{ "thinkingBudgets": { "minimal": 1024, "low": 4096, "medium": 10240, "high": 32768 } }
+```
+
+### 8.3 自定义 Provider / Model（`~/.pi/agent/models.json`）
+
+支持 Ollama / vLLM / LM Studio / 各类代理。最小示例（本地模型只需 `id`）：
+
+```json
+{
+  "providers": {
+    "ollama": {
+      "baseUrl": "http://localhost:11434/v1",
+      "api": "openai-completions",
+      "apiKey": "ollama",
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "models": [{ "id": "llama3.1:8b" }, { "id": "qwen2.5-coder:7b" }]
+    }
+  }
+}
+```
+
+- 支持的 API：`openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai`
+- `apiKey` / `headers` 支持命令执行（`!cmd`）、环境插值（`$VAR` / `${VAR}`）、字面量
+- 可**覆盖内置 provider 的 baseUrl**（走代理）而不重定义模型；`modelOverrides` 可微调内置模型
+- 文件每次打开 `/model` 时重载，改完无需重启
+
+### 8.4 缓存与虚拟模型
+
+- **缓存预热**：`cacheWarming`（`off` / `streaming` / `idle`）在模型声明了缓存生命周期、且预计省下 ≥ $0.05 时保持 prompt 缓存热
+- **缓存 miss 提示**：`showCacheMissNotices` 开启后显示显著缓存 miss、压缩用量等
+- **虚拟模型**（0.99 实验性）：扩展可注册一个"虚拟模型"，**按请求路由到不同物理模型**（配合 classifier 做路由）
+
+---
+
+## 九、配置项速查（`~/.pi/agent/settings.json`）
+
+| 分类 | 键 | 说明 |
+|---|---|---|
+| 模型 | `defaultProvider` / `defaultModel` / `defaultThinkingLevel` | 启动默认 |
+| 模型 | `enabledModels` / `modelThinkingLevels` / `thinkingBudgets` | 循环集合 / 每模型思考等级 / 预算 |
+| 工具 | `defaultTools` | 启动工具集；支持 `+name` / `-name` 增量 |
+| 工具 | `codemode.mode` / `codemode.inlineBudget` | codemode 行为与声明预算 |
+| UI | `tuiMode`（`regular` / `fullscreen`）、`fullscreenExitOutput`、`fullscreenScrollbar` | 全屏相关 |
+| UI | `theme`、`quietStartup`、`collapseChangelog`、`editorPaddingX`、`outputPad` | 外观 |
+| 交互 | `steeringMode` / `followUpMode` / `externalEditor` / `doubleEscapeAction` / `treeFilterMode` | 行为 |
+| 压缩 | `compaction.enabled` / `reserveTokens` / `keepRecentTokens` | 自动压缩 |
+| 重试 | `retry.enabled` / `maxRetries` / `baseDelayMs` / `retry.provider.*` | 自动重试 |
+| 网络 | `httpProxy` | 代理（全局） |
+| Shell | `shellPath` / `shellCommandPrefix` / `npmCommand` | Windows 常用 |
+| 会话 | `sessionDir` | 会话目录 |
+| 资源 | `packages` / `extensions` / `skills` / `prompts` / `themes` | 资源来源（支持 glob 与 `!` 排除） |
+| 信任 | `defaultProjectTrust` | `ask` / `always` / `never`（仅全局） |
+
+项目设置 `.pi/settings.json` 覆盖全局（对象**合并**）。
+
+---
+
+## 十、常用命令与快捷键
+
+### 10.1 斜杠命令（节选）
+
+`/login` `/logout` · `/model` `/scoped-models` `/settings` · `/resume` `/new` `/name` `/session` `/tree` `/fork` `/clone` `/compact` `/export` `/import` `/share` · `/copy` `/reload` `/hotkeys` `/changelog` `/quit` · `/mcp` · `/trust` · `/llama` · `/skill:name` · `/templatename`
+
+### 10.2 编辑与快捷键
+
+| 操作 | 方式 |
+|---|---|
+| 引用文件 | 输入 `@` 模糊搜索 |
+| 路径补全 | `Tab` |
+| 多行输入 | `Shift+Enter`（Windows Terminal 用 `Ctrl+Enter`） |
+| 粘贴图片 | `Ctrl+V`（Windows `Alt+V`），或拖入终端 |
+| 复制回复 | `Ctrl+X`（`/tree` 中复制选中消息） |
+| 外部编辑器 | `Ctrl+G` |
+| 运行 shell | `!command`（输出发给模型）/ `!!command`（不发） |
+| 切换思考等级 | `Shift+Tab` |
+| 全屏查找 | `Ctrl+Shift+F` |
+| 双击 Esc | 打开 `/tree`（默认） |
+
+---
+
+## 十一、坑点与注意事项
+
+1. **MCP 有两条路径**：本体内置 MCP 与第三方 `pi-mcp-adapter`。两者都装会**同名工具出现两次**；排查"改了配置不生效"前先确定哪条在起作用（`pi --version` ≥ 1.0 + 看 `settings.json` 的 `packages`）。
+2. **内置 MCP 的 `mcp.json` 优先级**与旧 adapter 不同：仅 `~/.pi/agent/mcp.json`（用户）与 `.pi/mcp.json`（项目，需信任）。旧路径 `~/.config/mcp/mcp.json` 对内置 MCP 无效。
+3. **`timeout` 是秒**（默认 60），DCC 重脚本要调大（本机 120）。
+4. **`exposure` 决定工具怎么到模型**：`direct` 免检索但常驻 token；工具多时用 `codemode` / `deferred`。
+5. **`--tools` 默认不清除 MCP 工具**，除非某项以 `mcp__` 开头；用 `--no-mcp` 或 `--exclude-tools 'mcp__*'` 才彻底关掉。
+6. **`--no-extensions` 会连内置扩展一起关**（含 llama.cpp、mcp、codemode）；要单独留用 `pi -ne -e builtin:mcp`。
+7. **工具输出守卫**：模型直连看到的工具输出截断到 2000 行 / 50 KB，超出落盘临时文件（路径随结果返回）；但 codemode 脚本里看得到最多 1 MiB。
+8. **无权限系统**：重要仓库使用前装权限扩展（本机已装 `@gotgenes/pi-permission-system`）或容器化。
+9. **Windows npm 全局前缀**：本机已迁至 `%LOCALAPPDATA%\npm-global`，`pi` / `pi install` 正常更新，**无需提权**。
+10. **npm 与代理**：npm 不读系统代理，`~/.npmrc` 需写 `proxy` / `https-proxy`（否则装大包超时）。
+11. **各 pi session 各自拉起独立的 MCP server 进程**（不跨 session 共享），多开 pi 时注意 DCC 监听端口冲突。
+
+---
+
+## 十二、扩展推荐（按 1.1 现状）
+
+**先认清格局**：0.99/1.0 把 **MCP、Codemode、tool search、全屏 TUI、系统主题、虚拟模型** 收进了本体，所以过去"必装"的一批扩展现在**已被内置取代**——最典型的是 `pi-mcp-adapter`，**不要再装**（改配内置 `mcp.json` 即可）。
+
+pi 仍然缺、且值得靠扩展补的能力如下。优先挑下载量大、维护活跃的。
+
+### 12.1 强烈建议（补核心缺口）
+
+| 包                                                         | 作用                               | 为什么                                                                                                           |
+| --------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **@gotgenes/pi-permission-system**                        | 系统化权限审批（危险命令/敏感文件拦截）             | pi 无内置权限系统，这是最刚的缺口；**本机已装**                                                                                   |
+| **pi-subagents**（nicobailon）或 **@tintinweb/pi-subagents** | 子代理（链式/并行执行、编排）                  | pi 明确不内置子代理。nicobailon 版是目录里下载量最高的编排平台；tintinweb 版是 Claude Code 1:1 风格（`Agent` / `steer_subagent` / `resume`） |
+| **pi-lens**                                               | 实时代码反馈：LSP / linter / 格式化 / 类型检查 | pi 无内置 LSP，是"改完不知道对不对"的主要短板                                                                                   |
+
+### 12.2 按需选装
+
+| 包 | 作用 |
+|---|---|
+| **@plannotator/pi-extension** | 文件式 plan mode + 浏览器审阅 UI（pi 不做 plan mode） |
+| **@juicesharp/rpiv-todo** | todo 工具 + 实时面板，重建自对话、耐 compaction |
+| **@juicesharp/rpiv-ask-user-question** | 结构化向用户提问（对应"权限弹窗/交互"缺口） |
+| **pi-web-access** / **pi-web-search** | 网页搜索/抓取、GitHub clone、PDF、YouTube；本体只做代码 |
+| **pi-hermes-memory** / **pi-memory** | 跨会话持久记忆 + 会话搜索（pi 裸装是"金鱼记忆"） |
+| **@ayulab/pi-rewind** | `/rewind` 检查点回滚（每轮 Git 快照，三档恢复范围） |
+| **pi-background-tasks** | 后台任务（pi 明确不内置 background bash） |
+| **pi-simplify** | 审查最近改动代码的质量 |
+| **@narumitw/pi-usage** | 用量/成本展示 |
+| **@langfuse/pi-observability-plugin** / **@langchain/langsmith-pi-extension** | 可观测性：把会话与调用上报到 Langfuse / LangSmith |
+| **context-mode** / **billion-context** | 上下文压缩 / 大上下文策略（与内置 codemode 互补） |
+
+### 12.3 与本机相关的两点
+
+- 本机当前 `settings.json` 的 `packages` **只有 `@gotgenes/pi-permission-system`**，工具集为 `read/bash/powershell/edit/write/grep/find/ls/codemode`，MCP 走内置且四个 server 全 `direct` 暴露。**注意常驻 token 成本**：MCP 工具越多，`direct` 越吃系统提示词——工具变多时考虑改回 `codemode` 或 `deferred`。
+- 若想恢复"子代理 + LSP + 记忆"这套组合，按 12.1 / 12.2 用 `pi install npm:<包名>` 装即可；试装可用 `pi -e npm:<包名>` 只在本次会话加载。
+
+```bash
+# 推荐装法
+pi install npm:@gotgenes/pi-permission-system
+pi install npm:pi-lens
+pi install npm:pi-subagents
+pi update --extensions        # 之后统一更新
+```
 
 ---
 

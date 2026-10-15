@@ -96,4 +96,6 @@ MetaHuman 的底层绑定是严格遵循 **FACS** 标准建立的。
 > 3. **ARKit 是数据桥梁：** 它是目前最通用的动捕标准。在流程中，我需要确保 MetaHuman 的 Rig Logic 能够准确映射 ARKit 的 52 个基准形状。如果美术觉得捕捉效果‘不对味’，我需要去调整这个**映射关系**或修正**修型（Corrective shapes）**，让 ARKit 的简单数据能驱动出 MetaHuman 的高精度细节。”
 >     
 
-**需要我为你解释一下 JD 中提到的“Identity Solve”和“Mesh to MetaHuman”在这个流程中具体是哪一步吗？这通常是实操测试的考点。**
+**需要我为你解释一下 JD 中提到的 "Identity Solve" 和 "Mesh to MetaHuman" 在这个流程中具体是哪一步吗？这通常是实操测试的考点。**
+
+> 本篇讲"三者是什么关系、面试怎么答"；"手上要练到什么程度、配合什么扫描/训练/驱动管线、值不值得再雕满全部 AU"见 [动画系统TA转型路线](../Unreal/%E5%8A%A8%E7%94%BB%E7%B3%BB%E7%BB%9FTA%E8%BD%AC%E5%9E%8B%E8%B7%AF%E7%BA%BF.md) 第六章（附 AU 级验收判据 E1–E3）。
