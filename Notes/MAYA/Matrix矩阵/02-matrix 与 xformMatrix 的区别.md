@@ -1,5 +1,5 @@
 # 概述
-- `transform` 节点上同时存在 `matrix`（长名 `matrix`，短名 `m`）与 `xformMatrix`（短名 `xm`）两个矩阵属性。
+- `transform` 节点上同时存在 `matrix`（短名 `m`）与 `xformMatrix`（短名 `xm`）两个矩阵属性。
 - 两者**读取出来的 16 个数完全相同**，描述的是同一个 local 变换；区别在**存储格式**：`matrix` 是纯 `MMatrix`，`xformMatrix` 以 `MTransformationMatrix`（分解式）保存，因此便于插值。
 - 两者都只描述 **local** 变换：包含 `rotatePivot` / `scalePivot` / `rotateAxis` / `jointOrient` / `shear`，**不含父级变换，也不含 `offsetParentMatrix`**。
 - 需要世界矩阵用 `worldMatrix`；需要「local + offsetParentMatrix」用 `dagLocalMatrix`。
@@ -55,7 +55,7 @@ worldMatrix    == dagLocalMatrix × parentMatrix
 - 结论：不要把「分解矩阵得到的 translation」当成节点 `translate` 属性回写，pivot 非 0 时会跳。
 
 # 代码
-读取并对比四个矩阵属性（Maya 2024 自带 `maya.cmds`；pymel 写法把 `cmds.getAttr` 换成 `pm.getAttr` 即可）：
+读取并对比四个矩阵属性。本机 Maya 2024 / mayapy 实测未捆绑 `pymel`，所以用 `maya.cmds` + API 2.0 写；pymel 用法只是把 `cmds.getAttr` 换成 `pm.getAttr`。
 
 ```python
 import maya.cmds as cmds
