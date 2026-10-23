@@ -5,22 +5,35 @@
 - 需要世界矩阵用 `worldMatrix`；需要「local + offsetParentMatrix」用 `dagLocalMatrix`。
 
 # 官方定义
-- `xformMatrix (xm)`：Local transformation matrix. Contains the same information as the matrix attribute on dagNode but it is stored in a format that can be interpolated easily.
-- `dagLocalMatrix (dlm)`：The local transformation matrix for the dagNode including the offsetParentMatrix.
+- `xformMatrix (xm)`：本地变换矩阵。包含与 dagNode 上的 matrix 属性相同的信息，但以易于插值​​的格式存储。
+- `dagLocalMatrix (dlm)`：dagNode的本地变换矩阵，包括offsetParentMatrix。
 - 参考：[transform node 属性文档](https://help.autodesk.com/cloudhelp/2024/ENU/Maya-Tech-Docs/Nodes/transform.html)
 
 # 属性族关系
 Maya 采用行向量（row-vector）约定，乘法从左到右依次作用：
 
 ```
-matrix         == xformMatrix                        # 数值逐位相等
+matrix         == xformMatrix                          # 数值逐位相等
 dagLocalMatrix == matrix × offsetParentMatrix
-worldMatrix    == dagLocalMatrix × parentMatrix
+parentMatrix   == 父级 worldMatrix × offsetParentMatrix
+worldMatrix    == matrix × parentMatrix                # 等价于 dagLocalMatrix × 父级 worldMatrix
 ```
 
 - `matrix` / `xformMatrix`：只看自己这一层，父级与 `offsetParentMatrix` 都不进来。
 - `dagLocalMatrix`：Maya 2020 引入 `offsetParentMatrix` 后新增，是「带 OPM 的 local」。
+- `parentMatrix`：**已经包含 `offsetParentMatrix`**（官方：「dag parent world matrix, if inheriting transform, times offsetParentMatrix」）。
 - `worldMatrix`：真正用于取世界位置/朝向，父子层级全部乘进来。
+
+实测（父级 T(10,0,0)，子级 `offsetParentMatrix` = 平移 (0,5,0)，子级 translate = 0）：
+
+| 属性 | 平移行 |
+|---|---|
+| `matrix` | (0,0,0) |
+| `dagLocalMatrix` | (0,5,0) |
+| `parentMatrix` | (10,5,0) |
+| `worldMatrix` | (10,5,0) |
+
+**踩坑**：既然 `parentMatrix` 已含 OPM，别再把 `dagLocalMatrix × parentMatrix` 当世界矩阵用 —— 会重复计算一次 OPM。
 
 # 实测对比（Maya 2024，mayapy）
 | 场景 | `matrix` 平移行 | `xformMatrix` | `worldMatrix` |
@@ -116,6 +129,7 @@ print(decompose_xform(t)["translate"])  # (6.0, 2.0, 8.0)
 	- 实测 `cmds.xform -m` 后 `translate` 正确变成 `(1,2,3)`。
 - **千万别拿 `matrix` 当世界矩阵**：带父级就错。取世界用 `worldMatrix[0]`，反解世界偏移用 `worldMatrix × worldInverseMatrix`。
 - **`offsetParentMatrix` 会被漏掉**：读 `matrix` / `xformMatrix` 看不到 OPM；需要完整 local 用 `dagLocalMatrix`。
+- **`parentMatrix` 含 OPM**：它 = 父级 worldMatrix × offsetParentMatrix，所以有 OPM 时 `parentMatrix` 不再是单纯父级矩阵。
 - **`inverseMatrix` 只是 `matrix` 的逆**，也就等于 `xformMatrix` 的逆，同样不含父级与 OPM。
 
 # 实践选择
