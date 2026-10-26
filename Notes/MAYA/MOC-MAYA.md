@@ -1,6 +1,6 @@
 # 🎨 Maya 索引（MOC）
 
-> 自动生成的内容地图，共 252 篇笔记。
+> 自动生成的内容地图，共 261 篇笔记。
 
 ## 📄 根目录
 
@@ -22,6 +22,9 @@
 ## 📁 Matrix矩阵
 
 - [[01-Matrix FK]]
+- [[02-matrix 与 xformMatrix 的区别]]
+- [[03-Transform 节点属性与矩阵构建]]
+- [[04-齐次坐标与矩阵的第四列]]
 
 ## 📁 Maya Pipeline Essentials
 
@@ -75,6 +78,7 @@
 - [[mGear Shifter 组件使用指南]]
 - [[体型匹配流程]]
 - [[绑定师面试问题]]
+- [[美末2角色技术]]
 
 ## 📁 ThirdPartyPlugins
 
@@ -145,6 +149,10 @@
 - [[浅谈OpenMaya的使用 8：C++写一个带参数的自定义命令]]
 - [[浅谈OpenMaya的使用 9：名称空间]]
 
+### Maya Python API / 案例
+
+- [[SwingTwistNode]]
+
 ### Rigging / 初级
 
 - [[0.00-demo目标]]
@@ -189,6 +197,7 @@
 ### Rigging / 常用算法和问题
 
 - [[1.0-矩阵约束算法]]
+- [[10.0-Aim约束算法与twist翻转]]
 - [[2.0-将旋转分解为扭转和摆动]]
 - [[3.0-mgear_matrixConstraint节点分析]]
 - [[4.0-JointCreator算法]]
@@ -196,6 +205,7 @@
 - [[6.0-joint skin和blend shape之间的转换]]
 - [[7.0-冻结变换FreezeTransformations]]
 - [[8.0-脊椎骨的绑定方案]]
+- [[9.0-阻尼弹簧振子（Spring Bone 算法）]]
 
 ### Rigging / 解决方案
 
@@ -232,6 +242,8 @@
 - [[0.01-基本层级结构]]
 - [[1.01-躯干和头部绑定]]
 - [[1.02-四肢]]
+- [[1.03-极向量锁定]]
+- [[1.04-局部缩放（手脚头）]]
 
 ### mayaUI / Pyside For Maya
 
