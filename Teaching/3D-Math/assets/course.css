@@ -610,6 +610,40 @@ hr.thin {
 .legend .k-trans { background: var(--amber-soft); border: 1px solid #e0cba8; }
 .legend .k-zero  { background: var(--paper-2); border: 1px solid var(--rule); }
 
+/* ---------- 术语表 ---------- */
+dl.terms { margin: 1rem 0 2.2rem; }
+dl.terms dt {
+  font-weight: 600;
+  margin: 1.15rem 0 0;
+  line-height: 1.5;
+}
+dl.terms dt .en {
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: 0.83em;
+  color: var(--ink-faint);
+  margin-left: 0.45rem;
+  letter-spacing: 0.01em;
+}
+dl.terms dt .where {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  margin-left: 0.5rem;
+  white-space: nowrap;
+}
+dl.terms dd {
+  margin: 0.22rem 0 0;
+  padding-left: 0.95rem;
+  border-left: 2px solid var(--rule);
+  color: var(--ink-soft);
+}
+dl.terms dd strong { color: var(--ink); }
+
 /* ---------- 回忆卡（retrieval practice） ---------- */
 details.recall {
   margin: 1.5rem 0;
