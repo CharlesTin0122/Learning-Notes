@@ -3,281 +3,537 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>术语表与符号约定 · 3D 数学</title>
+<title>术语表 · 3D 数学（绑定 / 动画向）</title>
 <link rel="stylesheet" href="../assets/course.css">
 </head>
 <body>
 <div class="page">
 
 <p class="kicker">REFERENCE · 术语表</p>
-<h1>术语表与符号约定</h1>
-<p class="deck">这门课出现的所有术语都在这里。<strong>口径以此表为准</strong> —— 课程里出现新词就补进来，不要各自另起叫法。</p>
+<h1>3D 数学术语表</h1>
+<p class="deck">整门课只在这里解释一次口径：同一个符号、同一个矩阵、同一个四元数顺序，12 周里都回这里查，不在每课重讲。</p>
 <p class="meta">
-  <span>47 个术语 · 6 组</span>
-  <span>2026-11-04</span>
-  <span>可打印（A4）</span>
+  <span>5 组 · 57 个术语</span>
+  <span>2 张约定表</span>
+  <span>符号以 Maya 为准，跨库处单独标注</span>
+  <span>A4 可打印</span>
 </p>
 
-<div class="win">
-  <span class="label">怎么用</span>
-  <p>第 0 组「符号与约定」先读三遍 —— 九成的"矩阵怎么和我想的不一样"都出在这里。其余按需查；带 <span class="where" style="margin-left:0">Maya</span> / <span class="where">UE</span> 标签的是该概念在工具里的名字。</p>
+<div class="callout" data-kind="mission">
+  <span class="label">第一次读，先记住三条</span>
+  <p>① Maya 用<strong>行向量</strong>，平移在<strong>第 4 行</strong>（索引 12、13、14）；② 四元数分量顺序是 <code>xyzw</code>（Maya / UE / Unity 一致，GLM 例外）；③ Maya 的属性角度是<strong>度</strong>，Python 三角函数要<strong>弧度</strong>。其余的用到再查。</p>
 </div>
 
-<h2><span class="num">00</span>符号与约定</h2>
+<p class="fig-cap">速查：<a href="#s0">00 符号与约定</a> · <a href="#s1">01 空间与位置</a> · <a href="#s2">02 变换与矩阵</a> · <a href="#s3">03 旋转</a> · <a href="#s4">04 蒙皮与变形</a> · <a href="#s5">05 插值与求解</a></p>
+
+<h2 id="s0"><span class="num">00</span>符号与约定</h2>
+
+<p>先把两件常被混为一谈的事分开：<strong>向量写在哪一边</strong>（行向量 / 列向量）和 <strong>16 个数怎么排</strong>（行主序 / 列主序）。它们是独立的两件事，只是 Maya 恰好两样都取"行"。本表之后所有公式都按这一节的口径写。</p>
 
 <table>
   <thead>
-    <tr><th style="width:8.5rem">项目</th><th style="width:12.5rem">约定</th><th>说明</th></tr>
+    <tr>
+      <th style="width:6.4rem">项目</th>
+      <th>约定 / 规则</th>
+      <th style="width:10.5rem">典型出处</th>
+    </tr>
   </thead>
   <tbody>
     <tr>
       <td><b>列向量</b></td>
-      <td>数学 / Unity / UE5 / OpenGL</td>
-      <td><code>v′ = M v</code>，变换矩阵的<strong>列</strong>是基向量的像</td>
+      <td><code>v′ = M v</code>。矩阵的<strong>列</strong>是基向量的像；平移在<strong>第 4 列</strong>，即 16 个数里的索引 3、7、11。</td>
+      <td>数学教材、Unity <code>Matrix4x4</code>（字段 <code>m03/m13/m23</code>）、OpenGL / GLSL、GLM</td>
     </tr>
     <tr>
       <td><b>行向量</b></td>
-      <td>Maya / DirectX 风格</td>
-      <td><code>v′ = v M</code>，变换矩阵的<strong>行</strong>是基向量的像；与左列互为转置</td>
+      <td><code>v′ = v M</code>。矩阵的<strong>行</strong>是基向量的像；平移在<strong>第 4 行</strong>，即索引 12、13、14。</td>
+      <td>Maya <code>MMatrix</code>、DirectX、UE <code>FMatrix</code></td>
     </tr>
     <tr>
-      <td><b>Maya 平移位置</b></td>
-      <td>第 4 <strong>行</strong>（索引 12–14）</td>
-      <td>官方文档原话：matrices are post-multiplied in Maya（<code>p′ = p · wm</code>）</td>
+      <td><b>16 个数的排列</b></td>
+      <td>Maya 按<strong>行主序</strong>拉开：<code>index = 行 × 4 + 列</code>。所以 <code>[12] [13] [14]</code> 是第 4 行的前三格，正是平移。</td>
+      <td><code>xform -q -ws -m</code>、<code>getAttr worldMatrix</code>、<code>MMatrix[i]</code></td>
     </tr>
     <tr>
-      <td><b>Maya 存储顺序</b></td>
-      <td>行主序，扁平 16 个数</td>
-      <td><code>cmds.getAttr("obj.worldMatrix")</code> 直接返回 16 个 float，可直接 <code>reshape(4, 4)</code></td>
+      <td><b>点 / 向量</b></td>
+      <td>齐次坐标第 4 个分量 <code>w = 1</code> 是<strong>点</strong>（受平移影响）；<code>w = 0</code> 是<strong>向量</strong>（不受平移影响）。</td>
+      <td><code>om.MPoint</code> / <code>om.MVector</code>：同一个矩阵乘它们，结果不同</td>
     </tr>
     <tr>
-      <td><b>四元数分量顺序</b></td>
-      <td>Maya <code>(x, y, z, w)</code>；UE5 <code>FQuat(X, Y, Z, W)</code></td>
-      <td>这两个都是 xyzw；但 GLM 等库内部是 wxyz，跨库交换数据前必须确认</td>
+      <td><b>复合变换顺序</b></td>
+      <td>统一按"先缩放 S → 再旋转 R → 再平移 T"。列向量写成 <code>T·R·S</code>，行向量写成 <code>S·R·T</code>：写法相反，作用顺序相同。</td>
+      <td>Maya 节点内部就是 S、R、T 三段</td>
     </tr>
     <tr>
-      <td><b>齐次坐标 w</b></td>
-      <td>点 <code>w = 1</code>；向量 <code>w = 0</code></td>
-      <td><code>w = 0</code> 时平移对结果不起作用 —— 方向不该被移动</td>
+      <td><b>父子链</b></td>
+      <td>列向量：<code>world = parent · local</code>；行向量：<code>world = local · parent</code>。Maya 是 <code>worldMatrix = matrix × parentMatrix</code>。</td>
+      <td><code>parentMatrix</code> 已含 <code>offsetParentMatrix</code></td>
     </tr>
     <tr>
       <td><b>角度单位</b></td>
-      <td>Maya 属性面板用<strong>度</strong>；Python 数学库用<strong>弧度</strong></td>
-      <td><code>math.radians()</code> / <code>math.degrees()</code>；OpenMaya 用 <code>om.MAngle</code> 双向转换</td>
+      <td>Maya 属性是<strong>度</strong>；<code>math</code> / <code>numpy</code> 三角函数与 <code>om.MAngle</code> 内部是<strong>弧度</strong>。代码里一律先转弧度再算。</td>
+      <td><code>om.MAngle(90, om.MAngle.kDegrees).asRadians()</code></td>
     </tr>
   </tbody>
 </table>
 
+<div class="formula">
+  <span class="mx-label">列向量约定 · v′ = M v · 平移在第 4 列</span>
+  <span class="mx-wrap"><span class="mx mx-4">
+    <span>R11</span><span>R12</span><span>R13</span><span class="tx">tx</span>
+    <span>R21</span><span>R22</span><span>R23</span><span class="tx">ty</span>
+    <span>R31</span><span>R32</span><span>R33</span><span class="tx">tz</span>
+    <span>0</span><span>0</span><span>0</span><span>1</span>
+  </span></span>
+</div>
+
+<div class="formula">
+  <span class="mx-label">行向量约定 · v′ = v M · 平移在第 4 行（Maya）</span>
+  <span class="mx-wrap"><span class="mx mx-4">
+    <span>R11</span><span>R12</span><span>R13</span><span>0</span>
+    <span>R21</span><span>R22</span><span>R23</span><span>0</span>
+    <span>R31</span><span>R32</span><span>R33</span><span>0</span>
+    <span class="tx">tx</span><span class="tx">ty</span><span class="tx">tz</span><span>1</span>
+  </span></span>
+</div>
+
+<table class="fixed">
+  <thead>
+    <tr>
+      <th style="width:9rem">库 / API</th>
+      <th style="width:12.5rem">构造写法</th>
+      <th>备注</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Maya <code>MQuaternion</code></td><td><code>MQuaternion(x, y, z, w)</code></td><td>分量属性 <code>.x .y .z .w</code>；已对照 Maya 2024 实测</td></tr>
+    <tr><td>UE5 <code>FQuat</code></td><td><code>FQuat(X, Y, Z, W)</code></td><td>成员同名 <code>X Y Z W</code></td></tr>
+    <tr><td>Unity <code>Quaternion</code></td><td><code>Quaternion(x, y, z, w)</code></td><td>字段 <code>x y z w</code></td></tr>
+    <tr><td>GLM <code>glm::quat</code></td><td><code>glm::quat(w, x, y, z)</code></td><td><strong>w 在最前</strong>，内部按 wxyz 存；从别的库搬数据时最容易在这里错</td></tr>
+    <tr><td>欧拉角</td><td><code>MEulerRotation(x, y, z, order)</code></td><td>角度是<strong>弧度</strong>；<code>order</code> 取 <code>kXYZ</code> … <code>kZYX</code></td></tr>
+  </tbody>
+</table>
+
+<pre><code><span class="cm"># Maya 2024：worldMatrix 是 16 个 float，行主序</span>
+wm = cmds.getAttr(<span class="st">"joint1.worldMatrix"</span>)
+tx, ty, tz = wm[<span class="num">12</span>], wm[<span class="num">13</span>], wm[<span class="num">14</span>]   <span class="cm"># 平移在第 4 行</span>
+axis_x = wm[<span class="num">0</span>:<span class="num">3</span>]                <span class="cm"># 局部 X 轴的世界方向</span>
+axis_y = wm[<span class="num">4</span>:<span class="num">7</span>]                <span class="cm"># 长度 = 该轴缩放</span></code></pre>
+
+<p class="fig-cap">个别版本会把结果再包一层，此时用 <code>cmds.getAttr(attr)[0]</code> 取内层；判断标准很简单——拿到手先说一句"16 个数"。</p>
+
 <div class="callout" data-kind="warn">
-  <span class="label">最容易错的一点</span>
-  <p>在 Maya 里，平移在<strong>第四行</strong>，不是第四列。几乎所有教科书（列向量约定）都把它画在第四列，所以照着书去读 Maya 矩阵必然错位一行。<strong>看到 16 个数，先确认它是哪一家的约定。</strong></p>
+  <span class="label">纠正：Maya 的平移在第 4 行，不是第 4 列</span>
+  <p>把 <code>worldMatrix</code> 画成四行，最后一行是 <code>(tx, ty, tz, 1)</code>；最后<strong>列</strong>恒为 <code>(0, 0, 0, 1)</code>。觉得"平移在最后一列"通常是两种混淆：一是把矩阵按列念成了行，二是把它当成列向量约定、在脑子里转置过了。验证只要一行：<code>cmds.getAttr("node.worldMatrix")[12:15]</code> 应当等于 <code>translate</code>。同理，<code>MPoint * MMatrix</code> 才是 Maya 的原生用法，别用 <code>MMatrix * MPoint</code>。</p>
 </div>
 
-<h2><span class="num">01</span>空间与位置</h2>
-
-<dl class="terms">
-  <dt>点<span class="en">Point</span></dt>
-  <dd>空间中的一个位置。齐次坐标写成 <code>(x, y, z, 1)</code>，<strong>会被平移影响</strong>。</dd>
-
-  <dt>向量<span class="en">Vector</span></dt>
-  <dd>有方向和长度、没有位置。齐次坐标写成 <code>(x, y, z, 0)</code>，<strong>不受平移影响</strong>。这个 w 的差别是"点减点得向量、点加向量得点"的数学根据。</dd>
-
-  <dt>基 / 基向量<span class="en">Basis / Basis Vector</span></dt>
-  <dd>用来张成整个空间的一组向量。三维里通常取三个互相垂直的单位向量，记作 x̂、ŷ、ẑ。<strong>变换矩阵的列（Maya 是行）就是它们变换后的落点</strong>。</dd>
-
-  <dt>标准正交基<span class="en">Orthonormal Basis</span></dt>
-  <dd>既互相垂直、长度又都为 1 的基。判断方法：矩阵左上 3×3 满足 <code>MᵀM = I</code>（行与行点积为 0、自身长度为 1）。<strong>纯旋转矩阵一定是标准正交的</strong>；有缩放或剪切就不是。</dd>
-
-  <dt>局部空间<span class="en">Local / Object Space</span><span class="where">Maya 的 object space</span></dt>
-  <dd>以物体自身原点、自身轴为参照的坐标系。蒙皮权重、绑定姿势都在这个空间里定义。</dd>
-
-  <dt>父空间<span class="en">Parent Space</span></dt>
-  <dd>父节点定义的空间。子节点的 <code>translate / rotate</code> 都表达在父空间里，所以"改了父的旋转，子的本地数值没变但世界位置变了"。</dd>
-
-  <dt>世界空间<span class="en">World Space</span></dt>
-  <dd>场景的全局参照系。物体的 <code>worldMatrix</code> 就是从局部空间到世界空间的完整变换。</dd>
-
-  <dt>变换偏移<span class="en">Offset / Parent Offset Matrix</span><span class="where">UE 的 Parent Space</span></dt>
-  <dd>在父子变换之间额外插入的一层固定变换，用来做"约束保持位置"或重新设定父子关系。Maya 2020+ 有 <code>offsetParentMatrix</code>，UE 有 Parent Space / Socket 偏移，本质相同。</dd>
-
-  <dt>枢轴<span class="en">Pivot</span><span class="where">Maya 的 rotatePivot</span></dt>
-  <dd>旋转与缩放围绕的那一点。数学上等于"先平移到原点、变换、再平移回去"，所以枢轴不为零时矩阵会多两次平移。</dd>
-
-  <dt>关节朝向<span class="en">Joint Orient</span><span class="where">Maya jointOrient</span></dt>
-  <dd>Maya 专属的一次额外旋转，用来决定关节的本地轴指向。它<strong>先于</strong>普通的 <code>rotate</code> 生效，所以调它会让 <code>rotate</code> 的数值含义完全改变 —— 这就是"改了 jointOrient，动画全废"的原因。</dd>
-
-  <dt>绑定姿势<span class="en">Bind Pose</span></dt>
-  <dd>蒙皮绑定那一刻的骨骼姿势。蒙皮算法要把每个顶点从这个姿势映射到当前姿势。</dd>
-
-  <dt>逆绑定矩阵<span class="en">Inverse Bind Matrix</span><span class="where">Maya 的 bindPreMatrix</span></dt>
-  <dd>绑定姿势下骨骼世界矩阵的逆，把世界空间顶点"拉回"该骨骼的局部空间。蒙皮链就是 <code>当前骨骼世界矩阵 × 逆绑定矩阵</code>。</dd>
-</dl>
-
-<h2><span class="num">02</span>变换与矩阵</h2>
-
-<dl class="terms">
-  <dt>线性变换<span class="en">Linear Transformation</span></dt>
-  <dd>保持网格线平行且等距、并把原点钉死不变的变换。它<strong>做不出平移</strong> —— 这也是 4×4 存在的理由。</dd>
-
-  <dt>仿射变换<span class="en">Affine Transformation</span></dt>
-  <dd>线性变换再加一个平移。旋转、缩放、剪切、镜像、平移都属于仿射；它保持直线和平行关系，但会让长度和角度变化。</dd>
-
-  <dt>齐次坐标<span class="en">Homogeneous Coordinates</span></dt>
-  <dd>给 n 维空间补一个维度，让平移也能写成矩阵乘法，同时让透视除法成为可能。三维点写成四维 <code>(x, y, z, 1)</code>。</dd>
-
-  <dt>4×4 变换矩阵<span class="en">4×4 Transform Matrix</span></dt>
-  <dd>左上 3×3 存基向量（旋转/缩放/剪切），第 4 列存平移（<strong>Maya 是第 4 行</strong>），右下角补 1，其余补 0。</dd>
-
-  <dt>复合变换顺序<span class="en">Composition Order</span></dt>
-  <dd>矩阵乘法不可交换，所以顺序有意义。约定俗成写成"先缩放、再旋转、最后平移"，即 <code>M = T · R · S</code>（列向量约定）。Maya 里对应 <code>scale / rotate / translate</code> 三个通道，骨骼还要先插一层 <code>jointOrient</code>。</dd>
-
-  <dt>转置<span class="en">Transpose</span></dt>
-  <dd>行列互换，记作 <code>Mᵀ</code>。行向量与列向量两种约定之间就差一个转置 —— 跨软件搬矩阵时最先要做的操作。</dd>
-
-  <dt>逆矩阵<span class="en">Inverse</span></dt>
-  <dd>把变换撤销回去，记作 <code>M⁻¹</code>。世界矩阵的逆就是"从世界空间回到局部空间"。<code>worldInverseMatrix</code> 就是它。</dd>
-
-  <dt>行列式<span class="en">Determinant</span></dt>
-  <dd>一个标量。<strong>绝对值</strong> = 体积缩放倍数；<strong>符号</strong> = 是否翻转手性。为负说明有镜像/负缩放；为 0 说明变换把空间压扁了（不可逆）。</dd>
-
-  <dt>正交矩阵<span class="en">Orthogonal / Orthonormal Matrix</span></dt>
-  <dd>满足 <code>MᵀM = I</code> 的方阵。数值上的好处：<strong>它的逆等于它的转置</strong>，求逆几乎免费。纯旋转矩阵属于这一类。</dd>
-
-  <dt>法线矩阵<span class="en">Normal Matrix</span></dt>
-  <dd>变换法线用的矩阵，是左上 3×3 的<strong>逆转置</strong>。直接用物体矩阵变换法线，在非均匀缩放下会把法线扭错 —— 这是光照错位的经典来源。</dd>
-
-  <dt>矩阵分解<span class="en">Decompose</span></dt>
-  <dd>把矩阵拆回平移、旋转、缩放、剪切。诊断绑定事故时常用：拆出来的缩放/剪切不为预期，基本就锁定问题在层级矩阵上。</dd>
-
-  <dt>非均匀缩放与剪切<span class="en">Non-uniform Scale / Shear</span></dt>
-  <dd>三轴缩放系数不同，以及把正方形压成平行四边形的变形。二者都会<strong>破坏正交性</strong>，是骨骼继承缩放后出现歪斜、抖动的主要原因。</dd>
-
-  <dt>手性<span class="en">Handedness</span></dt>
-  <dd>坐标系是左手还是右手。Maya、UE 均为右手系（Z 朝向因软件而异）；行列式为负时手性翻转。</dd>
-</dl>
-
-<h2><span class="num">03</span>旋转</h2>
-
-<dl class="terms">
-  <dt>旋转矩阵<span class="en">Rotation Matrix</span></dt>
-  <dd>用 3×3 或 4×4 矩阵表示旋转。优点是可以直接参与矩阵链乘；缺点是有 9 个数、还会随误差慢慢失去正交性，需要周期性重新正交化。</dd>
-
-  <dt>欧拉角<span class="en">Euler Angles</span></dt>
-  <dd>用绕三个轴的三个角度表示朝向。对人最直观（属性面板就是这样），但会 gimbal lock，而且依赖顺序。</dd>
-
-  <dt>旋转顺序<span class="en">Rotate Order</span><span class="where">Maya rotateOrder</span></dt>
-  <dd>三个轴谁先转。Maya 默认 XYZ，另有 XZY / YZX / YXZ / ZXY / ZYX。同样的三元组数值、不同顺序，<strong>姿态完全不同</strong>。Maya 技术文档给出 0–5 的枚举值。</dd>
-
-  <dt>万向节死锁<span class="en">Gimbal Lock</span></dt>
-  <dd>两个旋转轴被转到重合，于是三个自由度退化成两个，某个方向怎么转都转不出来。它不是"角度太大"的问题，是表示法本身的缺陷。</dd>
-
-  <dt>轴角<span class="en">Axis-Angle</span></dt>
-  <dd>用"绕哪个单位轴、转多少弧度"表示旋转。物理意义最干净，四元数就是它的紧凑写法。</dd>
-
-  <dt>四元数<span class="en">Quaternion</span></dt>
-  <dd>四个数 <code>(x, y, z, w)</code> 表示一个三维旋转，没有 gimbal lock，插值平滑，求复合也比矩阵便宜。单位四元数 <code>‖q‖ = 1</code>，使用的动作可以写成 <code>q v q⁻¹</code>。</dd>
-
-  <dt>单位四元数<span class="en">Unit Quaternion</span></dt>
-  <dd>范数为 1 的四元数，只有它才表示纯旋转。数值误差会让它慢慢失去单位性，所以长链乘法后应重新归一化。</dd>
-
-  <dt>共轭与逆<span class="en">Conjugate / Inverse</span></dt>
-  <dd>对单位四元数，共轭 <code>q* = (-x, -y, -z, w)</code> 就等于逆，表示"转回去"。<strong>共轭不是取反角度</strong>，别和 <code>-q</code> 混淆。</dd>
-
-  <dt>双覆盖<span class="en">Double Cover</span></dt>
-  <dd><code>q</code> 与 <code>-q</code> 表示<strong>同一个</strong>旋转。<code>-q</code> 不是"反方向转" —— 这是四元数最容易误解的一条，也是"插值突然绕远路"的根源。</dd>
-
-  <dt>最短弧<span class="en">Shortest Arc</span></dt>
-  <dd>插值前先算 <code>dot(q1, q2)</code>：<strong>若为负，把 q2 取反</strong>，这样插值走短的那条路。不做这一步就会看到"旋转绕了一大圈"。</dd>
-
-  <dt>球面线性插值<span class="en">slerp</span></dt>
-  <dd>沿四元数所在单位超球的大圆等角速度插值。公式：</dd>
-</dl>
-
-<div class="formula">
-  slerp(q₁, q₂, t) = (sin((1−t)Ω) · q₁ + sin(tΩ) · q₂) / sin Ω，&nbsp; cos Ω = q₁ · q₂
+<div class="callout" data-kind="warn">
+  <span class="label">跨库搬运：转置、分量顺序、角度单位，三样缺一不可</span>
+  <p>行向量的矩阵喂给按列向量工作的消费方（NumPy 手写约定、GLSL、Unity），必须先<strong>转置</strong>，否则旋转方向会莫名其妙地反。四元数再查一眼分量顺序（GLM 的 w 在最前），角度再查一眼是度还是弧度。UE 的 <code>FMatrix</code> 在 C++ 侧同样按行向量使用（<code>v * M</code>，平移在 <code>M[3][0..2]</code>），所以 Maya 矩阵与它之间不用转置；真正要处理的是 <strong>Y-up 右手系 → Z-up 左手系</strong> 的轴系转换。看到"UE 平移在第四列"的说法，多半指转置后上传 GPU 的列主序矩阵——<strong>看调用点，别背结论</strong>。</p>
 </div>
 
-<dl class="terms">
-  <dt>归一化线性插值<span class="en">nlerp</span></dt>
-  <dd>先普通 lerp 再归一化。比 slerp 快，但角速度不均匀（接近中点时更慢）。很多引擎对性能敏感的地方用它。</dd>
+<h2 id="s1"><span class="num">01</span>空间与位置</h2>
+
+<dl>
+
+<dt><span class="zh">点</span> <span class="en">point</span></dt>
+<dd>
+  <p>空间中的一个位置，只有"在哪"，没有方向和长度。齐次坐标里 <code>w = 1</code>，所以它会被平移移动。</p>
+  <span class="map">Maya 用 <code>om.MPoint</code>；<code>MPoint * MMatrix</code> 会把平移算进去，返回值第 4 个分量仍是 1。</span>
+</dd>
+
+<dt><span class="zh">向量</span> <span class="en">vector</span></dt>
+<dd>
+  <p>两点之差：方向加长度（位移量），没有固定位置。齐次坐标 <code>w = 0</code>，平移对它无效。</p>
+  <span class="map">Maya <code>om.MVector</code>；<code>MVector * MMatrix</code> 只取 3×3 部分，平移项被丢掉。</span>
+</dd>
+
+<dt><span class="zh">基</span> <span class="en">basis</span></dt>
+<dd>
+  <p>一组线性无关、能张成空间的向量，3D 要三个。4×4 矩阵里的 3×3 块，就是这三个基向量被变换后的像。</p>
+  <span class="map">Maya 的世界矩阵前三行 = 局部 X/Y/Z 轴在世界空间的方向（行向量约定下看"行"）。</span>
+</dd>
+
+<dt><span class="zh">标准正交基</span> <span class="en">orthonormal basis</span></dt>
+<dd>
+  <p>两两正交、长度都为 1 的基。用它写出的 3×3 是正交矩阵，逆等于转置，求逆几乎零成本。</p>
+  <span class="map">无缩放、无剪切时的 <code>worldMatrix</code> 3×3；<code>om.MVector.normal()</code> 做归一化。</span>
+</dd>
+
+<dt><span class="zh">局部空间</span> <span class="en">local space / object space</span></dt>
+<dd>
+  <p>以物体自身原点和轴定义的空间。建模、绑定、刷权重通常都在这个空间里表达。</p>
+  <span class="map">Maya 的 object space；<code>cmds.xform(q=True, m=True)</code>（不带 <code>ws</code>）得到的是局部矩阵。</span>
+</dd>
+
+<dt><span class="zh">父空间</span> <span class="en">parent space</span></dt>
+<dd>
+  <p>父节点的坐标系。子节点的局部矩阵只负责把点从"子空间"送到"父空间"，并不直接送到世界。</p>
+  <span class="map">行向量下 <code>worldMatrix = matrix × parentMatrix</code>，其中 <code>parentMatrix</code> 已包含 <code>offsetParentMatrix</code>。</span>
+</dd>
+
+<dt><span class="zh">世界空间</span> <span class="en">world space</span></dt>
+<dd>
+  <p>场景最外层的坐标系，所有物体最终都折算到这里比较位置与朝向。</p>
+  <span class="map">Maya <code>worldMatrix</code> / <code>xform -q -ws -m</code>；UE 的 World；MotionBuilder 的 World。</span>
+</dd>
+
+<dt><span class="zh">变换偏移</span> <span class="en">offset / parent offset matrix</span></dt>
+<dd>
+  <p>插在父子之间、又不动 <code>translate/rotate/scale</code> 的一次额外变换，用来在不破坏原有动画通道的前提下再挪一次位置或朝向。</p>
+  <span class="map">Maya 2024 的 <code>offsetParentMatrix</code>（opm），独立于 TRS 三件套。</span>
+</dd>
+
+<dt><span class="zh">旋转枢轴</span> <span class="en">pivot</span></dt>
+<dd>
+  <p>旋转与缩放围绕的那个点。数学上是共轭：先平移到枢轴、再变换、再平移回去，<code>T(−p) · M · T(p)</code>。</p>
+  <span class="map">Maya <code>rotatePivot</code> / <code>rotatePivotTranslate</code>；缩放另有 <code>scalePivot</code>。</span>
+</dd>
+
+<dt><span class="zh">关节朝向</span> <span class="en">jointOrient</span></dt>
+<dd>
+  <p>关节在零旋转时的朝向校正，把关节自身的 X 轴指到骨骼走向。它与动画用的 <code>rotate</code> 通道<strong>分开存储</strong>，所以动画旋转是在 jointOrient 定好的自身轴上生效。实测 joint 的 3×3 为 <code>S · R · Jo</code>（行向量写法）。</p>
+  <span class="map"><code>jointOrient</code> 属性，只有 joint 有（transform 节点没有）；Maya 的 Orient Joint 功能会批量改写它。</span>
+</dd>
+
+<dt><span class="zh">绑定姿势</span> <span class="en">bind pose</span></dt>
+<dd>
+  <p>绑定（刷权重、加变形器）时的那一帧参考姿态。之后所有变形都相对它计算偏差。</p>
+  <span class="map">Maya 的 <code>bindPose</code>（<code>dagPose</code>）；UE Skeleton 的 ref pose；MotionBuilder 的绑定姿态。</span>
+</dd>
+
+<dt><span class="zh">逆绑定矩阵</span> <span class="en">inverse bind matrix</span></dt>
+<dd>
+  <p>bind pose 下骨骼世界矩阵的逆。它把世界空间的顶点"送进"该骨骼的局部空间，是蒙皮链的第一环。</p>
+  <span class="map">Maya <code>skinCluster.bindPreMatrix</code>（每根骨骼一个），实测等于绑定时刻该关节的 <code>worldInverseMatrix</code>。</span>
+</dd>
+
 </dl>
 
-<h2><span class="num">04</span>蒙皮与变形</h2>
+<h2 id="s2"><span class="num">02</span>变换与矩阵</h2>
 
-<dl class="terms">
-  <dt>线性混合蒙皮<span class="en">LBS / Linear Blend Skinning</span><span class="where">Maya skinCluster classical</span></dt>
-  <dd>每个顶点受多根骨骼影响，按权重把各骨骼变换后的位置线性加权平均。计算便宜、实现简单，是最常用的蒙皮方式。</dd>
+<p>这一组全都围绕一个句子：一个 4×4 仿射矩阵同时编码了"怎么转、怎么缩、挪到哪"，而这四块信息的位置取决于上一节的约定。</p>
 
-  <dt>蒙皮矩阵<span class="en">Skinning Matrix</span><span class="where">UE 的 Bone Matrix</span></dt>
-  <dd><code>骨骼当前世界矩阵 × 逆绑定矩阵</code>。它把顶点从绑定姿势搬到当前姿势。Maya 里对应 <code>matrix × bindPreMatrix</code>。</dd>
+<dl>
 
-  <dt>权重归一化<span class="en">Weight Normalization</span></dt>
-  <dd>保证一个顶点所有骨骼权重之和为 1。和不为 1 时顶点会被整体缩放（塌陷或膨胀），是"刷完权重模型变小了"的直接原因。</dd>
+<dt><span class="zh">线性变换</span> <span class="en">linear transformation</span></dt>
+<dd>
+  <p>保持原点不动、且保持线性组合（可加、可数乘）的映射，3×3 就写得完。平移<strong>不是</strong>线性变换——它把原点挪走了。</p>
+  <span class="map">矩阵的 3×3 块；Maya 里对应 scale × rotate 的部分。</span>
+</dd>
 
-  <dt>candy-wrapper 效应<span class="en">Candy-wrapper Effect</span></dt>
-  <dd>LBS 在关节大角度扭转时把网格"拧成糖纸"的塌缩。根因是<strong>把旋转矩阵线性混合</strong> —— 两个旋转的加权平均不是旋转，长度会缩短。</dd>
+<dt><span class="zh">仿射变换</span> <span class="en">affine transformation</span></dt>
+<dd>
+  <p>线性变换再加一次平移。它保持平行线与"沿某方向的等距比例"，所以矩形仍变形成平行四边形；4×4 齐次矩阵正好装下。</p>
+  <span class="map">Maya 的 transform 节点本质就是一个仿射变换；<code>worldMatrix</code> 最后一行是 <code>(0,0,0,1)</code> 就说明它是仿射的。</span>
+</dd>
 
-  <dt>双四元数蒙皮<span class="en">DQS / Dual Quaternion Skinning</span><span class="where">Maya skinningMethod</span></dt>
-  <dd>用对偶四元数混合旋转与平移，避免 candy-wrapper。代价是可能产生"膨胀"伪影，且比 LBS 贵。Maya 的 <code>skinningMethod</code> 可选 classical / dual quaternion / blended。</dd>
+<dt><span class="zh">齐次坐标</span> <span class="en">homogeneous coordinates</span></dt>
+<dd>
+  <p>用多一维表示点，好处有二：平移也能写成乘法，于是整条变换链可以连乘；点与方向靠 <code>w</code> 区分。它不是"为了凑 4×4 硬加的 1"。</p>
+  <span class="map">Maya <code>MPoint</code> 的第 4 分量 vs <code>MVector</code> 没有第 4 分量，差别就在这里。</span>
+</dd>
 
-  <dt>blendShape<span class="en">Blend Shape / Morph Target</span><span class="where">UE 的 Morph Target</span></dt>
-  <dd>按权重在若干目标形状之间插值。数学上是顶点位置的线性插值，所以极端权重下会失去体积感。</dd>
+<dt><span class="zh">4×4 的四个部分</span> <span class="en">the four blocks of a 4×4</span></dt>
+<dd>
+  <p>3×3 块管旋转、缩放、剪切；平移占第 4 列（列向量）或第 4 行（行向量）；剩下那行/列的 <code>(0,0,0,1)</code> 是"仿射"的标记。动手改这一格就会变成投影，透视除法随之出现。</p>
+  <span class="map">Maya：第 4 列恒为 <code>(0,0,0,1)</code>，第 4 行是平移。</span>
+</dd>
 
-  <dt>晶格变形器<span class="en">Lattice Deformer</span></dt>
-  <dd>用外层控制点带动内部网格，本质是多重线性插值（三线性插值）。理解它需要"重心坐标"的概念。</dd>
+<dt><span class="zh">矩阵乘法与变换顺序</span> <span class="en">composition order</span></dt>
+<dd>
+  <p>矩阵乘法不可交换，顺序就是语义。约定"先 S、再 R、再 T"之后：列向量写成 <code>T · R · S</code>，行向量写成 <code>S · R · T</code>。两种写法看着相反，但点的经历完全相同。</p>
+  <span class="map">Maya 节点内部顺序也是 S→R→T；这也是"父级非均匀缩放会把子级挤歪"的根源。</span>
+</dd>
+
+<dt><span class="zh">转置</span> <span class="en">transpose</span></dt>
+<dd>
+  <p>行列互换，记作 <code>Mᵀ</code>。法则 <code>(A·B)ᵀ = Bᵀ·Aᵀ</code> 会反转乘法顺序——这正是"行向量写法要把顺序倒过来"的全部原因。行向量与列向量两套矩阵互为转置。</p>
+  <span class="map">Maya 矩阵给列向量消费方用之前必须转置，见 00 节的跨库提示。</span>
+</dd>
+
+<dt><span class="zh">逆</span> <span class="en">inverse</span></dt>
+<dd>
+  <p><code>M⁻¹</code>，满足 <code>M · M⁻¹ = I</code>，含义是"反着变换回去"。正交矩阵的逆等于转置（零成本）；带缩放时逆里是 <code>1/s</code>，缩放接近 0 时数值会炸。</p>
+  <span class="map">Maya <code>worldInverseMatrix</code> / <code>inverseMatrix</code>；求相对变换时优先用现成的逆矩阵，别在 Python 里重复求逆。</span>
+</dd>
+
+<dt><span class="zh">行列式</span> <span class="en">determinant</span></dt>
+<dd>
+  <p>变换对体积的缩放倍数：<code>|det|</code> 是体积比，符号表示手性。负值意味着镜像翻转，纯旋转的 <code>det = 1</code>。</p>
+  <span class="map">负缩放（如 <code>scaleX = −1</code>）会让 <code>det &lt; 0</code>；左右镜像的 rig 里很常见，此时法线和绕序都要留意。</span>
+</dd>
+
+<dt><span class="zh">正交矩阵</span> <span class="en">orthonormal matrix</span></dt>
+<dd>
+  <p>3×3 且行（或列）都是标准正交基。<code>det = +1</code> 是纯旋转；<code>det = −1</code> 是旋转叠加一次镜像。</p>
+  <span class="map">判断一个矩阵"干不干净"：三行长度是否都为 1、两两点积是否为 0。</span>
+</dd>
+
+<dt><span class="zh">法线矩阵</span> <span class="en">normal matrix</span></dt>
+<dd>
+  <p>专门用来变换法线的矩阵，等于 3×3 逆矩阵的<strong>转置</strong> <code>(M⁻¹)ᵀ</code>。因为法线是"协变"量，非均匀缩放下直接用 <code>M</code> 会让法线不再与表面垂直。</p>
+  <span class="map">着色器里的 <code>normalMatrix</code>；Maya 没有现成属性，绑定时需要自己算。</span>
+</dd>
+
+<dt><span class="zh">矩阵分解</span> <span class="en">decompose / matrix decomposition</span></dt>
+<dd>
+  <p>把 4×4 拆回平移、旋转、缩放（必要时再加剪切）。分解<strong>不唯一</strong>：先缩放再旋转与先旋转再缩放会给出不同答案，所以要跟引擎对齐"先拆谁"。</p>
+  <span class="map">Maya <code>om.MTransformationMatrix.translation() / .rotation() / .scale()</code>；节点上直接读 <code>translate/rotate/scale</code> 通常更省事。</span>
+</dd>
+
+<dt><span class="zh">非均匀缩放</span> <span class="en">non-uniform scale</span></dt>
+<dd>
+  <p>三个轴缩放不同。它把圆变成椭圆，并且会让"旋转"不再保持角度关系；父级带非均匀缩放时，子级会被挤歪。</p>
+  <span class="map">Maya 的 <code>scaleX/Y/Z</code> 不相等；这是 rig 里最常见的事故源之一。</span>
+</dd>
+
+<dt><span class="zh">剪切</span> <span class="en">shear</span></dt>
+<dd>
+  <p>变换后基向量之间的夹角不再是 90°，形状被"推斜"。旋转之后再沿固定轴做非均匀缩放就会产生剪切；它也可以显式存在。</p>
+  <span class="map">Maya transform 有 <code>shear</code> 属性；父级轴向缩放是最常见的隐式来源。</span>
+</dd>
+
 </dl>
 
-<h2><span class="num">05</span>插值与求解</h2>
+<h2 id="s3"><span class="num">03</span>旋转</h2>
 
-<dl class="terms">
-  <dt>线性插值<span class="en">lerp</span></dt>
-  <dd><code>(1 − t) · a + t · b</code>。最基础也最容易被滥用：用它插角度会得到"穿过 0° 抄近路"的假旋转。</dd>
+<p>三种表示（欧拉角、矩阵、四元数）各有各的坏点：欧拉角会死锁，矩阵占地方且插值不自然，四元数有符号歧义。绑定里的"翻面""转错方向""抖"几乎都落在这三处。</p>
 
-  <dt>缓动<span class="en">Easing</span></dt>
-  <dd>用一个非线性函数重映射 t，得到加减速手感。本质是对时间轴做曲线变形。</dd>
+<dl>
 
-  <dt>贝塞尔曲线<span class="en">Bézier Curve</span></dt>
-  <dd>由控制点定义的多项式曲线，动画曲线（FCurve）的手柄就是它的控制点。求值用 de Casteljau 算法，稳定且好写。</dd>
+<dt><span class="zh">欧拉角</span> <span class="en">Euler angles</span></dt>
+<dd>
+  <p>用三个绕坐标轴的角描述朝向，<strong>必须配一个顺序</strong>才有意义。可读性最好，但顺序敏感，且有奇异点。</p>
+  <span class="map">Maya 的 <code>rotateX/Y/Z</code> 通道，配合 <code>rotateOrder</code> 一起读。</span>
+</dd>
 
-  <dt>切线<span class="en">Tangent</span></dt>
-  <dd>曲线在某点的导数方向，也就是瞬时速度。Maya 的 tangent 类型（linear / spline / flat / stepped）本质就是在约束这个导数值。</dd>
+<dt><span class="zh">旋转顺序</span> <span class="en">rotateOrder</span></dt>
+<dd>
+  <p>规定三个轴谁先谁后。Maya 的枚举是 <code>xyz : yzx : zxy : xzy : yxz : zyx</code>（默认 <code>xyz</code>），<code>XYZ</code> 意为"先绕 X、再 Y、再 Z"；行向量下合成矩阵为 <code>R<sub>x</sub> · R<sub>y</sub> · R<sub>z</sub></code>（已实测）。同一组角度换顺序，结果完全不同。</p>
+  <span class="map"><code>rotateOrder</code> 属性；API 用 <code>om.MEulerRotation(x, y, z, om.MEulerRotation.kXYZ)</code>。</span>
+</dd>
 
-  <dt>逆运动学<span class="en">IK / Inverse Kinematics</span></dt>
-  <dd>给定末端目标位置，反求各关节角度。正向运动学（FK）是"给角度求位置"，IK 是它的逆问题，通常有无穷多解或多解。</dd>
+<dt><span class="zh">万向节死锁</span> <span class="en">gimbal lock</span></dt>
+<dd>
+  <p>中间那个轴转到 ±90° 时，首尾两轴指向同一方向，三个角只剩两个有效自由度，某个方向再也转不过去。这是欧拉角表示的<strong>奇异点</strong>，不是软件 bug；换四元数就不会遇到。</p>
+  <span class="map">Maya 里把中间轴打到 90 再转另外两轴，就能看到两个通道做同一件事。</span>
+</dd>
 
-  <dt>2 骨骼解析解<span class="en">Two-bone Analytic IK</span></dt>
-  <dd>两根骨骼的 IK 有闭式解：用余弦定理求膝/肘夹角，再把整条链旋到目标方向，最后用极点向量（pole vector）定平面朝向。公式：</dd>
+<dt><span class="zh">旋转矩阵</span> <span class="en">rotation matrix</span></dt>
+<dd>
+  <p>正交且 <code>det = 1</code> 的 3×3。列向量约定下它的<strong>列</strong>是三个基向量转过去的样子；行向量约定下看<strong>行</strong>。适合直接算，不适合插值。</p>
+  <span class="map">Maya 的 <code>worldMatrix</code> 3×3（去掉缩放后）；比对朝向时用它，别比欧拉角。</span>
+</dd>
+
+<dt><span class="zh">轴角</span> <span class="en">axis-angle</span></dt>
+<dd>
+  <p>用"单位轴 <code>n</code> + 角度 <code>θ</code>"表示旋转，最贴近"绕某根骨骼转一点"的直觉。罗德里格斯公式给出它对应的旋转矩阵。</p>
+  <span class="map">Maya <code>om.MQuaternion(弧度, om.MVector(轴))</code> 直接构造，等价于轴角。</span>
+</dd>
+
+<dt><span class="zh">四元数</span> <span class="en">quaternion</span></dt>
+<dd>
+  <p>四个数 <code>q = (x, y, z, w)</code>，<code>w</code> 是标量部分、<code>xyz</code> 是向量部分。单位四元数表示旋转，四维、无奇异点，插值也自然。</p>
+  <span class="map">Maya 的 <code>quaternion</code> 通道；<code>om.MQuaternion</code>；UE <code>FQuat</code>；Unity <code>Quaternion</code>。</span>
+</dd>
+
+<dt><span class="zh">单位四元数</span> <span class="en">unit quaternion</span></dt>
+<dd>
+  <p>长度 <code>|q| = 1</code> 的四元数。只有单位四元数才对应纯旋转；长度不为 1 时转成矩阵会带进缩放，这是最常见的"导出后缩放变了"来源。</p>
+  <span class="map"><code>q.normalizeIt()</code> 原地归一化；转矩阵前先归一化。</span>
+</dd>
+
+<dt><span class="zh">共轭</span> <span class="en">conjugate</span></dt>
+<dd>
+  <p>向量部分取反：<code>q* = (−x, −y, −z, w)</code>。单位四元数下共轭等于逆，表示"反向转回去"。</p>
+  <span class="map">Maya <code>MQuaternion.conjugate()</code> / <code>.inverse()</code>（Maya 2024 两者都在）。</span>
+</dd>
+
+<dt><span class="zh">双覆盖</span> <span class="en">double cover</span></dt>
+<dd>
+  <p><code>q</code> 与 <code>−q</code> 数值上不同，却表示<strong>同一个旋转</strong>（SO(3) 被 SU(2) 双重覆盖）。所以比较朝向、插值、算"转了多少度"时，必须处理符号。</p>
+  <span class="map">Maya 的 <code>quaternion</code> 通道在导出/导入后符号翻转，肉眼看到的朝向却没变，就是这个原因。</span>
+</dd>
+
+<dt><span class="zh">最短弧</span> <span class="en">shortest arc</span></dt>
+<dd>
+  <p>两个四元数点积为负，说明在四元数空间里夹角超过 90°，插值会"绕远路"。做法：插值或混合前先把其中一个取反，才走短弧。</p>
+  <span class="map">写四元数插值代码时的第一行几乎总是 <code>if dot(q0, q1) &lt; 0: q1 = -q1</code>。</span>
+</dd>
+
+<dt><span class="zh">球面线性插值</span> <span class="en">slerp</span></dt>
+<dd>
+  <p>在单位四元数球面上沿大圆插值，<strong>角速度恒定</strong>。公式 <code>q(t) = [sin((1−t)Ω)·q₀ + sin(tΩ)·q₁] / sinΩ</code>，其中 <code>cosΩ = q₀ · q₁</code>。</p>
+  <span class="map">UE 的 <code>FQuat::Slerp</code>；Maya 的动画曲线走的是欧拉通道，不自动帮你做 slerp。</span>
+</dd>
+
+<dt><span class="zh">归一化线性插值</span> <span class="en">nlerp</span></dt>
+<dd>
+  <p>先对四个分量做线性插值再归一化。比 slerp 便宜得多，但<strong>不是恒定角速度</strong>；在接近 180° 的插值里，差别肉眼可见。</p>
+  <span class="map">实时里常见做法：每帧 nlerp，需要精确匀速时再换 slerp。</span>
+</dd>
+
+<dt><span class="zh">四元数与矩阵互转的陷阱</span> <span class="en">conversion pitfalls</span></dt>
+<dd>
+  <p>转矩阵前必须先归一化；矩阵转四元数要按 <code>trace</code> 分支选公式（<code>trace</code> 接近 −1 时直接开方会除以接近 0 的数）；浮点误差会让结果在 <code>q</code> 与 <code>−q</code> 之间来回翻，表现出来就是某一帧突然滑一下。</p>
+  <span class="map">Maya <code>MEulerRotation.asQuaternion()</code> 可作参照；跨库时先比 3×3，再比四元数。</span>
+</dd>
+
 </dl>
 
-<div class="formula">
-  cos θ = (L₁² + L₂² − d²) / (2 · L₁ · L₂)
+<div class="callout" data-kind="warn">
+  <span class="label">纠正：正负四元数表示同一个旋转</span>
+  <p>它们描述的姿态完全一样，只是走完了同一个圆周的两圈。所以"选出更短的那个"靠的是点积符号，而不是"看起来更小"。反过来，如果你在比较两个四元数时发现它们不相等、姿态却一样，那不是数据错了，是双覆盖在起作用。</p>
 </div>
 
-<dl class="terms">
-  <dt>雅可比矩阵<span class="en">Jacobian</span></dt>
-  <dd>把关节角速度映射到末端线速度/角速度的矩阵。它是数值 IK 的核心：迭代时用它把"末端差多少"换算成"每个关节该转多少"。</dd>
+<h2 id="s4"><span class="num">04</span>蒙皮与变形</h2>
 
-  <dt>循环坐标下降<span class="en">CCD / Cyclic Coordinate Descent</span></dt>
-  <dd>从链末端往根节点逐个关节调整、每次让末端更靠近目标，反复迭代。实现极简，但结果依赖迭代顺序，姿势常显得不自然。</dd>
+<p>蒙皮的全部内容可以压成一句话：每个顶点被若干根骨骼的矩阵加权平均。灾难也都来自"加权平均"这四个字对旋转并不成立。</p>
 
-  <dt>前后向可达<span class="en">FABRIK</span></dt>
-  <dd>只在位置空间迭代（不做旋转矩阵运算）：先从末端拉向目标，再从根部拉回原点。收敛快、实现短，常用于实时 IK。</dd>
+<dl>
 
-  <dt>阻尼<span class="en">Damping</span></dt>
-  <dd>IK 求解时限制单步调整幅度，避免在奇异位形附近剧烈抖动。物理意义上等于给求解器加"惯性"。</dd>
+<dt><span class="zh">线性混合蒙皮</span> <span class="en">LBS / linear blend skinning</span></dt>
+<dd>
+  <p>顶点按权重把各骨骼的变换线性加权：<code>p′ = Σ wᵢ · (Sᵢ p)</code>，<code>Sᵢ</code> 是该骨骼的蒙皮矩阵。实现便宜、能上 GPU，代价是旋转也被"线性"混合了。</p>
+  <span class="map">Maya 的 <code>skinCluster</code> 就是 LBS；UE 的蒙皮（含 GPU Skin Cache）同样是 LBS。</span>
+</dd>
+
+<dt><span class="zh">权重归一化</span> <span class="en">weight normalization</span></dt>
+<dd>
+  <p>让同一顶点的权重和为 1。和不为 1 时顶点会被整体缩放或漂移：和小于 1 就是"缩水"，大于 1 就是"胀开"。</p>
+  <span class="map">Maya <code>skinCluster.normalizeWeights</code>，枚举 <code>None : Interactive : Post</code>。</span>
+</dd>
+
+<dt><span class="zh">糖纸效应</span> <span class="en">candy-wrapper</span></dt>
+<dd>
+  <p>关节扭到 90° 以上时，LBS 把两个旋转矩阵按元素线性插值，体积在关节处塌陷、扭成糖纸。根因是"矩阵元素线性混合"不等于"旋转插值"。权重刷得再细也修不掉，只能换插值方式或补辅助骨。</p>
+  <span class="map">Maya 里表现为肘/腕扭转处网格变细；UE 里同样存在。</span>
+</dd>
+
+<dt><span class="zh">双四元数蒙皮</span> <span class="en">DQS / dual quaternion skinning</span></dt>
+<dd>
+  <p>把每根骨骼的刚体变换写成双四元数，先对双四元数做插值再变换顶点。它保住体积、消掉 candy-wrapper，但关节可能出现"鼓包"（bulging），计算也更贵。</p>
+  <span class="map">Maya <code>skinCluster.skinningMethod</code>，枚举 <code>Classic Linear : Dual Quaternion : Weight Blended</code>；UE 也有 Dual Quaternion 蒙皮选项。</span>
+</dd>
+
+<dt><span class="zh">混合变形</span> <span class="en">blendShape</span></dt>
+<dd>
+  <p>用目标形状的相对位移按权重叠加：<code>p = p_base + Σ wᵢ · (pᵢ − p_base)</code>。纯线性，所以结果永远是目标形状的凸组合——两个互相矛盾的表情同时拉满就会互相抵消。</p>
+  <span class="map">Maya <code>blendShape</code> 节点的 <code>weight[i]</code>；UE 的 Morph Target；MotionBuilder 的 Shape。</span>
+</dd>
+
+<dt><span class="zh">晶格变形器</span> <span class="en">lattice / FFD</span></dt>
+<dd>
+  <p>把物体包进一个控制点网格，移动控制点，内部顶点按"离哪个控制点近"加权跟着动。本质是三维的权重插值，和蒙皮是同一套数学，只把手换成了控制点。</p>
+  <span class="map">Maya 的 <code>lattice</code>（FFD）变形器；UE 没有直接对应物。</span>
+</dd>
+
+<dt><span class="zh">蒙皮矩阵</span> <span class="en">skinning matrix</span></dt>
+<dd>
+  <p>把顶点从绑定空间送到当前空间的矩阵：列向量写法 <code>S = W · B⁻¹</code>（<code>W</code> 当前世界矩阵、<code>B⁻¹</code> 逆绑定矩阵）；Maya 的行向量写法顺序相反，是 <code>S = B⁻¹ · W</code>，也就是 <code>bindPreMatrix × worldMatrix</code>，可以直接在场景里验证。</p>
+  <span class="map">Maya <code>skinCluster.bindPreMatrix[i]</code> 乘 <code>joint.worldMatrix</code>；UE 的 Bone Matrix 是 <code>RefPoseInverse × CurrentPose</code>。</span>
+</dd>
+
+</dl>
+
+<div class="callout" data-kind="warn">
+  <span class="label">同一个公式，两种写法</span>
+  <p><code>S = W · B⁻¹</code> 与 <code>S = B⁻¹ · W</code> 看着矛盾，其实是转置关系：一条按列向量写，一条按行向量写。写代码前先确认"向量在哪边"，再决定乘的顺序——顺序写反了，绑定姿势那一帧看起来一切正常，一动就全错。</p>
+</div>
+
+<h2 id="s5"><span class="num">05</span>插值与求解</h2>
+
+<p>插值回答"中间那几帧长什么样"，求解回答"要到这个位置，关节该转多少"。两者都在跟"线性不够用"打交道。</p>
+
+<dl>
+
+<dt><span class="zh">线性插值</span> <span class="en">lerp</span></dt>
+<dd>
+  <p><code>a + t(b − a)</code>，<code>t ∈ [0, 1]</code>。位移、权重、时间都能用；<strong>旋转不能</strong>直接用，会得到非匀速甚至非旋转的结果。</p>
+  <span class="map">UE <code>FMath::Lerp</code>；Maya 表达式里手写一行即可。</span>
+</dd>
+
+<dt><span class="zh">球面线性插值</span> <span class="en">slerp</span></dt>
+<dd>
+  <p>旋转专用的插值，走球面上的弧而不是直线，角速度恒定。定义与公式见 <a href="#s3">03 节</a>，这里只强调它和 lerp 的区别：路径不同，插值出来的姿态就不同。</p>
+  <span class="map">UE <code>FQuat::Slerp</code>；Unity <code>Quaternion.Slerp</code>（它也做最短弧）。</span>
+</dd>
+
+<dt><span class="zh">缓动</span> <span class="en">easing</span></dt>
+<dd>
+  <p>把线性时间 <code>t</code> 重映射成非线性的 <code>f(t)</code>，做出加速、减速、回弹的手感。它改的是<strong>时间</strong>，不是空间路径。</p>
+  <span class="map">Maya 动画曲线的切线类型；UE Curve 的 tangents；MotionBuilder 的 FCurve 切线。</span>
+</dd>
+
+<dt><span class="zh">贝塞尔曲线</span> <span class="en">Bézier curve</span></dt>
+<dd>
+  <p>由控制点定义的参数曲线。三次式 <code>B(t) = (1−t)³P₀ + 3(1−t)²t·P₁ + 3(1−t)t²·P₂ + t³P₃</code>，过首尾两点，中间两点只"拉"方向。</p>
+  <span class="map">Maya 动画曲线本质是带切线的三次曲线；Graph Editor 里的手柄就是 <code>P₁</code> / <code>P₂</code> 的方向。</span>
+</dd>
+
+<dt><span class="zh">切线</span> <span class="en">tangent</span></dt>
+<dd>
+  <p>曲线在某点的方向（导数）。动画里，入/出切线决定曲线在关键帧处的速度，以及会不会"冲过头"再回来。</p>
+  <span class="map">Maya 的 <code>tangent</code> 手柄与 auto / linear / flat / stepped 切线类型；UE 的 Interp 模式。</span>
+</dd>
+
+<dt><span class="zh">逆运动学</span> <span class="en">IK / inverse kinematics</span></dt>
+<dd>
+  <p>给定末端位置，反求中间各关节的角度。与 FK 相对：FK 是角度→位置，IK 是位置→角度，所以 IK 天然是"求解"而不是"求值"。</p>
+  <span class="map">Maya <code>ikHandle</code>（<code>ikRPsolver</code> / <code>ikSCsolver</code>）；UE Control Rig 的 IK 节点；MotionBuilder 的 IK/FK 链。</span>
+</dd>
+
+<dt><span class="zh">两骨骼解析解</span> <span class="en">analytic 2-bone IK</span></dt>
+<dd>
+  <p>用余弦定理直接解出夹角：<code>cos θ = (a² + b² − d²) / (2ab)</code>（<code>a, b</code> 两段骨长，<code>d</code> 到目标的距离），再用极点向量（pole vector）确定弯曲平面，解就唯一了。关节点上的实际转角是 <code>π − θ</code>，取决于你的零位定义。</p>
+  <span class="map">与 Maya <code>ikHandle</code> + pole vector 的结果逐项比对，误差应只在浮点量级。</span>
+</dd>
+
+<dt><span class="zh">雅可比矩阵</span> <span class="en">Jacobian</span></dt>
+<dd>
+  <p>末端位置对关节角的偏导矩阵 <code>J</code>，把"角度的小变化"映射成"位置的小变化"：<code>Δx = J · Δθ</code>。求 IK 就是反复解 <code>Δθ = J⁺ · Δx</code>（伪逆或阻尼最小二乘）。</p>
+  <span class="map">Maya 没有现成 Jacobian；<code>ikRPsolver</code> 是解析加迭代的混合，三节以上才需要自己写。</span>
+</dd>
+
+<dt><span class="zh">循环坐标下降</span> <span class="en">CCD / cyclic coordinate descent</span></dt>
+<dd>
+  <p>从末端往根逐关节迭代：每个关节只做"让末端指向目标"的那一次旋转，循环到收敛。实现极简，但链一长就容易卷曲，对约束也不友好。</p>
+  <span class="map">常用来给 <code>ikHandle</code> 做失败时的兜底，或做手臂、尾巴的次级求解。</span>
+</dd>
+
+<dt><span class="zh">前向—后向迭代</span> <span class="en">FABRIK</span></dt>
+<dd>
+  <p>在位置层面工作：先把各段正向拉到目标，再把根拉回原处，反向重复，迭代收敛。比 CCD 自然、很少卷曲，也容易加角度限制。</p>
+  <span class="map">Maya 需要自己实现；UE Control Rig 里同样要手写节点图。</span>
+</dd>
+
+<dt><span class="zh">约束</span> <span class="en">constraint</span></dt>
+<dd>
+  <p>让一个节点被动跟随另一个节点的规则（aim / point / orient / parent / scale）。数学上就是"用别人的矩阵算自己的矩阵"，所以约束链越长，求值顺序越敏感。</p>
+  <span class="map">Maya <code>aimConstraint</code>、<code>pointConstraint</code>、<code>orientConstraint</code>、<code>parentConstraint</code>、<code>scaleConstraint</code>；UE 的 Control Rig constraint 节点；MotionBuilder 的 Relation Constraint。</span>
+</dd>
+
+<dt><span class="zh">阻尼</span> <span class="en">damp</span></dt>
+<dd>
+  <p>让当前值以有限速度逼近目标，而不是瞬间到位：<code>x ← x + (target − x) · k</code>，或写成与帧率无关的 <code>1 − e^(−λΔt)</code>。用来平滑、去抖、做拖尾；IK 里也用它限制单步幅度。</p>
+  <span class="map">Maya 里通常写成表达式或 setDrivenKey；UE 用 <code>FMath::FInterpTo</code> / <code>VInterpTo</code>；MotionBuilder 有现成的 Damp。</span>
+</dd>
+
 </dl>
 
 <hr class="rule">
 
+<p class="note">写这张表时，凡是涉及 Maya 行为的断言都用 mayapy + <code>maya.standalone</code> 现场验过：矩阵布局与平移索引、<code>rotateOrder</code> 的合成顺序、<code>jointOrient</code> 的位置、四元数分量顺序、<code>bindPreMatrix</code> 与 <code>worldInverseMatrix</code> 的相等关系、<code>MAngle</code> 的默认单位。涉及 UE / Unity 的部分无法在本机验证，只写有把握的结论，并在 00 节标注了哪里需要按调用点复核。</p>
+
 <div class="lesson-nav">
   <div>
-    <span class="dir">配套课程</span>
-    <a href="../lessons/0001-matrix-as-coordinate-snapshot.html">0001 · 矩阵是坐标系的快照</a>
+    <span class="dir">配套</span>
+    <a href="roadmap.html">12 周路线图</a>
   </div>
   <div style="text-align:right">
-    <span class="dir">还可以看</span>
-    <a href="roadmap.html">12 周路线图</a> ·
-    <a href="../RESOURCES.md">资源清单</a>
+    <span class="dir">回看</span>
+    <a href="../MISSION.md">MISSION.md</a>
   </div>
 </div>
 

@@ -90,7 +90,7 @@
 
 <div class="anatomy-pair">
   <div class="item">
-    <span class="cap">标准数学 / Unity / UE5 <em>（列向量：v′ = M v）</em></span>
+    <span class="cap">标准数学 / Unity / OpenGL <em>（列向量：v′ = M v）</em></span>
     <div class="anatomy">
       <div class="g-basis">m00</div><div class="g-basis">m01</div><div class="g-basis">m02</div><div class="g-trans">tx</div>
       <div class="g-basis">m10</div><div class="g-basis">m11</div><div class="g-basis">m12</div><div class="g-trans">ty</div>
@@ -99,7 +99,7 @@
     </div>
   </div>
   <div class="item">
-    <span class="cap">Maya <em>（行向量：v′ = v M，是上面的转置）</em></span>
+    <span class="cap">Maya / UE5 <em>（行向量：v′ = v M，是左边的转置）</em></span>
     <div class="anatomy">
       <div class="g-basis">m00</div><div class="g-basis">m01</div><div class="g-basis">m02</div><div class="g-zero">0</div>
       <div class="g-basis">m10</div><div class="g-basis">m11</div><div class="g-basis">m12</div><div class="g-zero">0</div>
@@ -115,7 +115,7 @@
   <span><i class="k-zero"></i>齐次坐标的固定填充</span>
 </p>
 
-<p>注意这两张图的数字是同一批，但<strong>位置对调了</strong>。左边是标准数学的排法，右边是 Maya 的排法 —— 它们互为转置。</p>
+<p>注意到这两张图的数字是同一批，但<strong>位置对调了</strong>：左边（数学 / Unity / OpenGL）排成列，右边（Maya / UE5）排成行 —— 它们互为转置。</p>
 
 <h2><span class="num">04</span>Maya 的坑：它用行向量</h2>
 
@@ -157,8 +157,9 @@
 <p>这三行还顺带告诉你这是一次纯旋转：每行长度都是 1（没有缩放），三行两两垂直（没有剪切），行列式为 +1（没有翻面）。<strong>一个矩阵，六个性质，全在里面。</strong></p>
 
 <div class="callout" data-kind="warn">
-  <span class="label">最常见的踩坑</span>
-  <p>把 Maya 的矩阵直接复制到 UE5 的 <code>FMatrix</code> 里用，结果物体位置和朝向全错 —— 因为右边期待列向量，你给的是转置版本。<strong>跨软件搬矩阵，先问一句"它是行还是列"</strong>。正确做法：<code>M.getTransposed()</code>，或在 Python 里用 <code>zip(*matrix)</code> 转置。</p>
+  <span class="label">跨软件搬矩阵：先分清两件事</span>
+  <p>常听到的说法是"Maya 平移在第四行，UE 在第四列"——<strong>后半句是错的</strong>。UE 的 <code>FMatrix</code> 在 C++ 侧同样按行向量工作（<code>v * M</code>，平移在 <code>M[3][0..2]</code>），和 Maya 同侧，两者之间<em>不需要</em>转置。真正需要转置的是喂给<strong>列向量</strong>的消费方：Unity 的 <code>Matrix4x4</code>、GLSL，以及按列向量手写的 NumPy 代码。</p>
+  <p>而 Maya → UE 真正的坑不在约定，在<strong>坐标系</strong>：Maya 是 Y-up 右手系，UE 是 Z-up 左手系，轴与手性都得换。看到"UE 平移在第四列"的说法，多半指转置后上传 GPU 的列主序矩阵 —— <strong>看调用点，别背结论</strong>。</p>
 </div>
 
 <h2><span class="num">05</span>动手：把矩阵读出来</h2>
@@ -265,8 +266,8 @@ M = np.array(flat).reshape(<span class="num">4</span>, <span class="num">4</span
 
 <figure class="quiz" data-quiz
         data-hint="两种约定的区别就是行与列互换。"
-        data-explain="行向量约定与列向量约定互为转置，所以从 Maya 搬到 UE5 需要转置，行列式与特征值不变。">
-  <p class="quiz-q"><span class="qno">Q4</span>Maya 用行向量约定（<code>v′ = v M</code>）。把这个矩阵直接喂给列向量约定的 UE5，必须先做什么？</p>
+        data-explain="行向量与列向量约定互为转置，所以喂给 Unity / GLSL 必须先转置；但注意 UE 的 FMatrix 也是行向量，不要把这句话套到 UE 上。">
+  <p class="quiz-q"><span class="qno">Q4</span>Maya 用行向量约定（<code>v′ = v M</code>）。把这个矩阵直接喂给<strong>按列向量工作</strong>的 Unity <code>Matrix4x4</code>，必须先做什么？</p>
   <div class="quiz-opts">
     <button class="q-opt">对它求逆</button>
     <button class="q-opt">对它归一化</button>

@@ -25,6 +25,22 @@
 - `Notes/math/MOC-math.md` 标注"自动生成"，**不要手工编辑它**。
 - 每次改动后需创建 Git commit（知识库根目录 AGENTS.md 要求）。
 
+## 已核实的事实（避免以后教错）
+
+Maya 2024 侧全部用 `mayapy + maya.standalone` 实测过，不是凭记忆：
+
+- `cmds.getAttr("obj.worldMatrix")` 返回**扁平 16 个 float**（不是 `[(...)]`），行主序，平移在索引 12–14。网上 `[0]` 的写法会崩。
+- `xform -q -ws -m` 与 `worldMatrix` 的 16 个数顺序一致。
+- `rotateOrder = XYZ` 的旋转矩阵（**行向量写法**）= `Rx · Ry · Rz`，不是 `Rz · Ry · Rx`。
+- 关节 3×3 = `S · R · Jo` —— **jointOrient 在 rotate 的外层**。曾误写成"jointOrient 先于 rotate 生效"，已纠正。
+- `MPoint * MMatrix` 会应用平移；`MVector * MMatrix` 不会。
+- `rotateY = 90` + `translate = (3,4,5)` 的矩阵前三行为 `(0,0,-1)`、`(0,1,0)`、`(1,0,0)`。
+
+跨引擎侧（**本机未装 UE/Unity，无法实测，据源码与文档**）：
+
+- UE 的 `FMatrix` 在 C++ 侧是**行向量**（`v * M`，平移在 `M[3][0..2]`），与 Maya 同侧；列向量的是 Unity `Matrix4x4`、OpenGL / GLSL、GLM。
+- Maya → UE 真正的坑不是转置，而是 **Y-up 右手系 → Z-up 左手系** 的轴系与手性转换。
+
 ## 待办 / 想法
 
 - [ ] 若用户完成 0001，下一课：齐次坐标与 4×4 的第四列/行（把 w 讲透）。

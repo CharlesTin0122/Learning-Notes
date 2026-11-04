@@ -610,39 +610,59 @@ hr.thin {
 .legend .k-trans { background: var(--amber-soft); border: 1px solid #e0cba8; }
 .legend .k-zero  { background: var(--paper-2); border: 1px solid var(--rule); }
 
-/* ---------- 术语表 ---------- */
-dl.terms { margin: 1rem 0 2.2rem; }
-dl.terms dt {
-  font-weight: 600;
-  margin: 1.15rem 0 0;
-  line-height: 1.5;
-}
-dl.terms dt .en {
+/* ---------- 术语表 / 定义列表 ---------- */
+dl { margin: 0.4rem 0 2rem; }
+
+dt {
   font-family: var(--sans);
+  font-size: 0.97rem;
+  font-weight: 600;
+  line-height: 1.55;
+  margin: 1.35rem 0 0.2rem;
+}
+dt .en {
   font-weight: 500;
-  font-size: 0.83em;
-  color: var(--ink-faint);
-  margin-left: 0.45rem;
+  font-size: 0.88em;
+  color: var(--ink-soft);
   letter-spacing: 0.01em;
 }
-dl.terms dt .where {
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  font-weight: 400;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  margin-left: 0.5rem;
-  white-space: nowrap;
-}
-dl.terms dd {
-  margin: 0.22rem 0 0;
-  padding-left: 0.95rem;
+
+dd {
+  margin: 0 0 0 0.85rem;
+  padding-left: 0.85rem;
   border-left: 2px solid var(--rule);
+  font-size: 0.97rem;
+}
+dd p { margin: 0 0 0.35rem; }
+dd strong { color: var(--ink); }
+dd .map {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  line-height: 1.65;
   color: var(--ink-soft);
 }
-dl.terms dd strong { color: var(--ink); }
+dd .map::before { content: "→ "; color: var(--ink-faint); }
+
+.mx-label {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  margin-bottom: 0.55rem;
+}
+.mx .tx { color: var(--accent); font-weight: 600; }
+.mx > span { line-height: 1.45; }
+
+table.fixed { table-layout: fixed; }
+
+.note {
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
 
 /* ---------- 回忆卡（retrieval practice） ---------- */
 details.recall {
@@ -672,6 +692,9 @@ details.recall p:last-child { margin-bottom: 0; }
   .sim-controls, .sim-presets, .lesson-nav, .ask { display: none !important; }
   .no-print { display: none !important; }
   .sim, .quiz, .callout, .win, .source { break-inside: avoid; page-break-inside: avoid; }
+  dt { break-after: avoid; page-break-after: avoid; }
+  dd, .mx-wrap { break-inside: avoid; page-break-inside: avoid; }
+  .formula { overflow: visible; }
   pre { background: #f4f4f1; color: #111; border: 1px solid #ccc; }
   pre .cm { color: #666; }
   a { color: var(--ink); border-bottom: none; }
