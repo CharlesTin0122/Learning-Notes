@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 周路线图 · 3D 数学（绑定/动画向）</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">REFERENCE · 课程地图</p>
+<h1>12 周，从"会算"到"能诊断"</h1>
+<p class="deck">这条路线的每一周都对着 <a href="../MISSION.md">MISSION.md</a> 里的一条能力。周次可以滑动，顺序不要。</p>
+<p class="meta">
+  <span>12 周 · 每周 6–10 小时</span>
+  <span>4 个阶段 · 4 次综合复习</span>
+  <span>每课 20–30 分钟</span>
+</p>
+
+<div class="win">
+  <span class="label">毕业线（三条，其余都是加分）</span>
+  <p>① 读得懂任意 4×4 矩阵；② 从零写出可用的 2 骨骼 IK 解析解；③ 能解释并修复四元数插值翻面。达到这三条，这门课就算成功。</p>
+</div>
+
+<h2><span class="num">01</span>周次表</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:3.2rem">周</th>
+      <th style="width:9rem">主题</th>
+      <th>学完要能回答的问题</th>
+      <th style="width:11rem">动手产出</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>1</b></td>
+      <td>矩阵可读化</td>
+      <td>一个 4×4 矩阵里的 16 个数，分别在说什么？</td>
+      <td>矩阵读解脚本</td>
+    </tr>
+    <tr>
+      <td><b>2</b></td>
+      <td>齐次坐标</td>
+      <td>为什么平移要借一个"假"维度？点与向量为何差一个 w？</td>
+      <td>手推仿射矩阵 + 验证 w</td>
+    </tr>
+    <tr>
+      <td><b>3</b></td>
+      <td>变换的组合与顺序</td>
+      <td>先转再移和先移再转差在哪？Maya 的 transform 顺序怎么落到矩阵？</td>
+      <td>矩阵链推导 + offset 实验</td>
+    </tr>
+    <tr>
+      <td><b>4</b></td>
+      <td>旋转的三种表示</td>
+      <td>旋转矩阵 / 欧拉角 / 轴角各擅长什么、各坏在哪？</td>
+      <td>rotateOrder 实验 + 复现 gimbal lock</td>
+    </tr>
+    <tr>
+      <td><b>5</b></td>
+      <td>四元数 I</td>
+      <td>单位四元数到底在转什么？为什么 q 与 −q 是同一个旋转？</td>
+      <td>手写四元数乘法与共轭（不调库）</td>
+    </tr>
+    <tr>
+      <td><b>6</b></td>
+      <td>四元数 II</td>
+      <td>插值为什么偶尔会转错方向？slerp 在球面上做什么？</td>
+      <td>复现"绕远路"bug 并修好</td>
+    </tr>
+    <tr>
+      <td><b>7</b></td>
+      <td>IK I：解析解</td>
+      <td>余弦定理怎么变成一行 rig 求解？极点向量为什么必要？</td>
+      <td>从零写 2-bone IK，对比 ikHandle</td>
+    </tr>
+    <tr>
+      <td><b>8</b></td>
+      <td>IK II：数值解</td>
+      <td>超过两根骨骼、带约束时怎么解？Jacobian 在说什么？</td>
+      <td>CCD 小实现 + 与解析解对比</td>
+    </tr>
+    <tr>
+      <td><b>9</b></td>
+      <td>蒙皮 I：LBS</td>
+      <td>一个顶点被两根骨骼影响，数学上发生了什么？为什么会 candy-wrapper？</td>
+      <td>手算一帧蒙皮 + 复现塌陷</td>
+    </tr>
+    <tr>
+      <td><b>10</b></td>
+      <td>蒙皮 II：DQS 与变形器</td>
+      <td>双四元数为什么能救 candy-wrapper？blendShape 的数学是什么？</td>
+      <td>简化版 DQS 对比实现</td>
+    </tr>
+    <tr>
+      <td><b>11</b></td>
+      <td>动画曲线与插值</td>
+      <td>曲线上的切线 / 贝塞尔在数学上是什么？角度怎么插才不抖？</td>
+      <td>曲线求值 + 插值对比实验</td>
+    </tr>
+    <tr>
+      <td><b>12</b></td>
+      <td>综合交付</td>
+      <td>三个月的东西能不能串成一个真能用的工具？</td>
+      <td>矩阵诊断工具 / IK 求解器 + 自测</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2><span class="num">02</span>每周怎么跑</h2>
+
+<ul class="steps">
+  <li><b>一次新课</b>（20–30 分钟）：读课 → 玩模拟器 → 做课末小测 → 立刻动手那一段代码。</li>
+  <li><b>一次检索复习</b>（10 分钟）：<em>不看笔记</em>，先默写上周的核心公式 / 口径，再翻回去核对。这一步比新课重要。</li>
+  <li><b>周末一次产出</b>（1–2 小时）：把当周数学落到一个能跑的小脚本上，存进 `lessons/` 同级的练习目录或你自己的 Maya script。</li>
+</ul>
+
+<div class="callout" data-kind="mission">
+  <span class="label">为什么强调"不看笔记"</span>
+  <p>看懂是流畅性（fluency），能回忆才是留存（storage strength）。你现有 15 篇数学笔记的问题正是流畅性陷阱：读的时候都懂，用的时候调不出来。所以每课都有小测、每 3 周有一次纯检索课。</p>
+</div>
+
+<h2><span class="num">03</span>复习节点</h2>
+
+<table>
+  <thead>
+    <tr><th style="width:4rem">节点</th><th>范围</th><th style="width:9rem">形式</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>W3 末</b></td><td>W1–W3：矩阵、齐次坐标、变换顺序</td><td>闭卷 10 题 + 现场演示</td></tr>
+    <tr><td><b>W6 末</b></td><td>W4–W6：旋转表示、gimbal lock、四元数</td><td>闭卷 10 题 + 修一个 bug</td></tr>
+    <tr><td><b>W9 末</b></td><td>W7–W9：IK、蒙皮</td><td>闭卷 10 题 + 白板推导</td></tr>
+    <tr><td><b>W12</b></td><td>全部</td><td>综合项目 + 给同事讲 3 分钟</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="num">04</span>每课长什么样</h2>
+
+<p>所有课都是同一个三段结构，你不需要重新适应每篇的节奏：</p>
+
+<table>
+  <thead><tr><th style="width:5.5rem">段落</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td><b>问题</b></td><td>从一个你真会遇到的 rig 现象切入，先让你"卡住"。</td></tr>
+    <tr><td><b>知识</b></td><td>只讲够用这一课的最少内容，配一个可拖动的可视化。</td></tr>
+    <tr><td><b>动手</b></td><td>一段能在 mayapy / Maya 里直接跑的代码，外加小测。</td></tr>
+  </tbody>
+</table>
+
+<p class="fig-cap">所有课程文件在 <code>lessons/</code>，速查文档在 <code>reference/</code>，两者互相链接。</p>
+
+<hr class="rule">
+
+<div class="lesson-nav">
+  <div>
+    <span class="dir">下一步</span>
+    <a href="../lessons/0001-matrix-as-coordinate-snapshot.html">0001 · 矩阵是坐标系的快照</a>
+  </div>
+  <div style="text-align:right">
+    <span class="dir">回看</span>
+    <a href="../MISSION.md">MISSION.md</a>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

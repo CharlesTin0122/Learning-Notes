@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0001 · 矩阵不是数字表格，是坐标系的快照</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script defer src="../assets/quiz.js"></script>
+<script defer src="../assets/matrix-lab.js"></script>
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">LESSON 0001 · 变换</p>
+<h1>矩阵不是数字表格，是坐标系的快照</h1>
+<p class="deck">你在 Maya 里敲 <code>xform -q -m</code>，会掉出 16 个数字。这一课让你能逐行念出它们在说什么 —— 包括为什么平移偏偏躺在第四行。</p>
+<p class="meta">
+  <span>约 25 分钟</span>
+  <span>前置：无</span>
+  <span>需要 Maya 2024 或 mayapy</span>
+  <span>2026-11-04</span>
+</p>
+
+<div class="win">
+  <span class="label">这节课结束时你能做到</span>
+  <p>随便挑一个 Maya object / joint，读出它的世界矩阵，说出三个轴分别指向哪里、平移是多少、有没有缩放或翻面 —— 并且能解释"为什么是第四行"。</p>
+</div>
+
+<h2><span class="num">01</span>先卡住：这 16 个数是什么意思</h2>
+
+<p>你在 Maya 里选中一个 locator，它被移动到 <code>(3, 4, 5)</code>，再绕 Y 轴转了 90°。查它的世界矩阵，得到：</p>
+
+<pre><code>0    0   -1    0
+0    1    0    0
+1    0    0    0
+3    4    5    1</code></pre>
+
+<p>问题：<strong>这个 locator 的本地 X 轴，在世界里指向哪个方向？</strong></p>
+
+<p>如果你现在的答案是"打开属性面板看一眼旋转值"，或者"再转一下试试"，那正是这节课要解决的事 —— 矩阵里的数字本身已经包含了全部答案，只是还没被翻译成人话。</p>
+
+<div class="callout" data-kind="mission">
+  <span class="label">为什么绑定 TA 必须先过这一关</span>
+  <p>姿态偏半度、控制器翻面、蒙皮被拉爆、导出到 UE 后方向不对 —— 这些事故在排查时都会落到同一件事上：<em>你到底会不会读一个变换矩阵</em>。会读，就能当场判断是轴反了、有负缩放、还是有剪切；不会读，就只能反复试。</p>
+</div>
+
+<h2><span class="num">02</span>一个矩阵，就是几个基向量的去处</h2>
+
+<p>先把 4×4 放到一边，回到最干净的二维情形。一个<strong>线性变换</strong>是这样一个动作：它把整个平面揉一下，但保持两件事不变 —— 网格线仍然平行且等距，原点仍然钉死不动。<sup class="cite"><a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab">[1]</a></sup></p>
+
+<p>关键的一步推理是这样：既然网格线和原点都不许动，那整个平面的命运就<strong>完全由两个基向量的落点决定</strong>。设平面的基向量是 <b>î</b>（指向右，长 1）和 <b>ĵ</b>（指向上，长 1）。只要知道 î 被搬到了哪、ĵ 被搬到了哪，其余任何一个点都只能用这两个新位置拼出来 —— 因为任何点都是若干 î 加若干 ĵ。</p>
+
+<p>而矩阵，就是把这两个落点记下来的方式。在标准数学记号下（列向量约定）：</p>
+
+<div class="formula">
+  <span class="mx-wrap"><span class="mx mx-2"><span>a</span><span>b</span><span>c</span><span>d</span></span></span>
+  <span class="formula-note">第一列 <b>(a, c)</b> 是 î 的新坐标 &nbsp;·&nbsp; 第二列 <b>(b, d)</b> 是 ĵ 的新坐标</span>
+</div>
+
+<p>下面这个东西你可以直接拖。抓住青色箭头（î）和橙色箭头（ĵ）移动，看整个网格怎么跟着走。</p>
+
+<figure class="sim bleed" data-matrix-lab data-matrix="[[1,0],[0,1]]">
+  <figcaption class="fig-cap">
+    拖动箭头尖端，或用下面的滑块 / 预设。浅色网格是原来空间的网格，青色网格是<strong>变换后</strong>空间的网格。中间填色的平行四边形就是"原来的单位正方形现在变成了什么" —— 它的面积倍数等于行列式。
+  </figcaption>
+</figure>
+
+<p>玩几下你会发现三件事，它们会一路用到第 12 周：</p>
+
+<ol>
+  <li>整个网格的走向只由那两支箭头决定。箭头怎么摆，空间就怎么变形。</li>
+  <li>直线仍然是直线，网格仍然平行等距。<strong>这就是"线性"的全部含义</strong>，没有更深的东西。</li>
+  <li>青色平行四边形的<strong>面积倍数</strong>就是行列式 <code>ad − bc</code> 的绝对值。行列式为负，说明空间被"翻了个面"（手性反转）。</li>
+</ol>
+
+<details class="recall">
+  <summary>30 秒回忆：先别看上面，回答我 —— 矩阵的第一列是什么？</summary>
+  <p>是 <b>î</b> 变换后的坐标。第二列是 <b>ĵ</b> 变换后的坐标。整句话可以压缩成：<strong>矩阵的列 = 基向量的像</strong>。这句话是这门课的地基。</p>
+</details>
+
+<h2><span class="num">03</span>那 4×4 里的"4"是怎么来的</h2>
+
+<p>三维的情形完全一样，只是基向量从两个变成三个：一个 3×3 矩阵的三列，分别是 x̂、ŷ、ẑ 被搬到哪。</p>
+
+<p>但问题来了：<strong>平移不是线性变换</strong>。线性变换必须把原点钉死，而平移做的第一件事就是把原点挪走。所以再大的 3×3 矩阵也做不出平移 —— 它的第四列被"变换"这个定义本身禁止了。</p>
+
+<p>工程上的解法非常漂亮：给空间加一个假维度。点从 <code>(x, y, z)</code> 写成 <code>(x, y, z, 1)</code>，于是<strong>平移变成了第四个维度上的"线性变换"</strong>。为了让这个假维度在数学上老实，最后补一行 <code>0 0 0 1</code>。这就是齐次坐标，也是 4×4 的全部来历。<sup class="cite"><a href="https://gamemath.com/book/">[2]</a></sup></p>
+
+<p>于是 4×4 矩阵可以按功能切成四块：</p>
+
+<div class="anatomy-pair">
+  <div class="item">
+    <span class="cap">标准数学 / Unity / UE5 <em>（列向量：v′ = M v）</em></span>
+    <div class="anatomy">
+      <div class="g-basis">m00</div><div class="g-basis">m01</div><div class="g-basis">m02</div><div class="g-trans">tx</div>
+      <div class="g-basis">m10</div><div class="g-basis">m11</div><div class="g-basis">m12</div><div class="g-trans">ty</div>
+      <div class="g-basis">m20</div><div class="g-basis">m21</div><div class="g-basis">m22</div><div class="g-trans">tz</div>
+      <div class="g-zero">0</div><div class="g-zero">0</div><div class="g-zero">0</div><div class="g-zero">1</div>
+    </div>
+  </div>
+  <div class="item">
+    <span class="cap">Maya <em>（行向量：v′ = v M，是上面的转置）</em></span>
+    <div class="anatomy">
+      <div class="g-basis">m00</div><div class="g-basis">m01</div><div class="g-basis">m02</div><div class="g-zero">0</div>
+      <div class="g-basis">m10</div><div class="g-basis">m11</div><div class="g-basis">m12</div><div class="g-zero">0</div>
+      <div class="g-basis">m20</div><div class="g-basis">m21</div><div class="g-basis">m22</div><div class="g-zero">0</div>
+      <div class="g-trans">tx</div><div class="g-trans">ty</div><div class="g-trans">tz</div><div class="g-zero">1</div>
+    </div>
+  </div>
+</div>
+
+<p class="legend">
+  <span><i class="k-basis"></i>左上 3×3：三个基向量（含旋转 / 缩放 / 剪切）</span>
+  <span><i class="k-trans"></i>平移</span>
+  <span><i class="k-zero"></i>齐次坐标的固定填充</span>
+</p>
+
+<p>注意这两张图的数字是同一批，但<strong>位置对调了</strong>。左边是标准数学的排法，右边是 Maya 的排法 —— 它们互为转置。</p>
+
+<h2><span class="num">04</span>Maya 的坑：它用行向量</h2>
+
+<p>Maya 内部采用<strong>行向量约定</strong>：向量横着写，乘在矩阵左边，<code>v′ = v M</code>。数学上这等价于把列向量版本整体转置。结果就是：</p>
+
+<ul>
+  <li>基向量躺在<strong>前三行</strong>，而不是前三列；</li>
+  <li>平移躺在<strong>第四行</strong>，而不是第四列。</li>
+</ul>
+
+<p>回到开头那个 locator（移到 <code>(3,4,5)</code>，绕 Y 转 90°）。现在可以逐行念了：</p>
+
+<table>
+  <thead><tr><th style="width:7rem">行</th><th style="width:9.5rem">数值</th><th>它在说什么</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>第 1 行</td>
+      <td><code>0 0 −1</code></td>
+      <td><b>本地 X 轴在世界里指向 (0, 0, −1)</b> —— 这就是最初问题的答案</td>
+    </tr>
+    <tr>
+      <td>第 2 行</td>
+      <td><code>0 1 0</code></td>
+      <td>本地 Y 轴仍然朝世界上方，因为旋转只发生在水平面内</td>
+    </tr>
+    <tr>
+      <td>第 3 行</td>
+      <td><code>1 0 0</code></td>
+      <td>本地 Z 轴指向世界 +X</td>
+    </tr>
+    <tr>
+      <td>第 4 行</td>
+      <td><code>3 4 5</code></td>
+      <td>平移，单位是场景单位；第四个数 <code>1</code> 是齐次坐标的固定值</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>这三行还顺带告诉你这是一次纯旋转：每行长度都是 1（没有缩放），三行两两垂直（没有剪切），行列式为 +1（没有翻面）。<strong>一个矩阵，六个性质，全在里面。</strong></p>
+
+<div class="callout" data-kind="warn">
+  <span class="label">最常见的踩坑</span>
+  <p>把 Maya 的矩阵直接复制到 UE5 的 <code>FMatrix</code> 里用，结果物体位置和朝向全错 —— 因为右边期待列向量，你给的是转置版本。<strong>跨软件搬矩阵，先问一句"它是行还是列"</strong>。正确做法：<code>M.getTransposed()</code>，或在 Python 里用 <code>zip(*matrix)</code> 转置。</p>
+</div>
+
+<h2><span class="num">05</span>动手：把矩阵读出来</h2>
+
+<p>打开 Maya 的脚本编辑器（或直接存成 <code>.py</code> 用 mayapy 跑）。下面这段只用 <code>maya.cmds</code>，不依赖 pymel。</p>
+
+<pre><code><span class="kw">import</span> maya.cmds <span class="kw">as</span> cmds
+
+
+<span class="kw">def</span> <span class="fn">read_matrix</span>(obj):
+    <span class="cm"># worldMatrix 返回 16 个浮点数：行主序，平移在索引 12,13,14</span>
+    flat = cmds.getAttr(obj + <span class="st">".worldMatrix"</span>)
+
+    x_axis = flat[<span class="num">0</span>:<span class="num">3</span>]
+    y_axis = flat[<span class="num">4</span>:<span class="num">7</span>]
+    z_axis = flat[<span class="num">8</span>:<span class="num">11</span>]
+    trans  = flat[<span class="num">12</span>:<span class="num">15</span>]
+
+    <span class="kw">for</span> name, v <span class="kw">in</span> ((<span class="st">"X 轴"</span>, x_axis), (<span class="st">"Y 轴"</span>, y_axis),
+                     (<span class="st">"Z 轴"</span>, z_axis), (<span class="st">"平移"</span>, trans)):
+        <span class="kw">print</span>(<span class="st">f"{name}: ({v[0]:7.3f} {v[1]:7.3f} {v[2]:7.3f})"</span>)
+
+    <span class="cm"># 行列式 &gt; 0 说明没有翻面；绝对值不等于 1 说明有缩放</span>
+    det = (x_axis[<span class="num">0</span>] * (y_axis[<span class="num">1</span>] * z_axis[<span class="num">2</span>] - y_axis[<span class="num">2</span>] * z_axis[<span class="num">1</span>])
+           - x_axis[<span class="num">1</span>] * (y_axis[<span class="num">0</span>] * z_axis[<span class="num">2</span>] - y_axis[<span class="num">2</span>] * z_axis[<span class="num">0</span>])
+           + x_axis[<span class="num">2</span>] * (y_axis[<span class="num">0</span>] * z_axis[<span class="num">1</span>] - y_axis[<span class="num">1</span>] * z_axis[<span class="num">0</span>]))
+    <span class="kw">print</span>(<span class="st">f"det = {det:.4f}"</span>)
+
+
+read_matrix(<span class="st">"locator1"</span>)</code></pre>
+
+<div class="callout" data-kind="warn">
+  <span class="label">我在 Maya 2024 上实测到的坑</span>
+  <p>网上大量脚本写成 <code>getAttr("obj.worldMatrix")[0]</code>。在 Maya 2024 里这行会直接崩：<code>getAttr</code> 对 <code>worldMatrix</code> 返回的是<strong>扁平的 16 个浮点数</strong>，<code>[0]</code> 取到的是第一个 float（<code>0.0</code>），后面再切片就报 <code>'float' object is not subscriptable</code>。拿不准时先 <code>print(len(flat))</code> 和 <code>print(repr(flat))</code>，别照抄。</p>
+</div>
+
+<p>现在做那个验证性实验，这是本课的真正考核：</p>
+
+<ol class="steps">
+  <li>先手算：一个 locator 旋转 <code>rotateY = 90</code>、平移 <code>(3, 4, 5)</code>，它的矩阵第 1 行应该是多少？（提示：+X 轴绕 Y 轴转 +90° 会转到哪里？）</li>
+  <li>在 Maya 里照做，跑上面的脚本，<strong>对比你的手算</strong>。</li>
+  <li>加一个 <code>scaleX = −1</code>，再看 <code>det</code> 变成多少。验证"负行列式 = 翻面"这句话。</li>
+  <li>用 <code>xform -q -m</code> 打印同一个物体，确认它输出的顺序和 <code>getAttr</code> 一致。</li>
+</ol>
+
+<p>如果你装了 NumPy，同样的读法可以更省事：</p>
+
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+flat = cmds.getAttr(<span class="st">"locator1.worldMatrix"</span>)
+M = np.array(flat).reshape(<span class="num">4</span>, <span class="num">4</span>)          <span class="cm"># 行主序，直接 reshape 即可</span>
+
+<span class="kw">print</span>(M[:<span class="num">3</span>, :<span class="num">3</span>])                       <span class="cm"># 基向量（行）</span>
+<span class="kw">print</span>(M[<span class="num">3</span>, :<span class="num">3</span>])                        <span class="cm"># 平移</span>
+<span class="kw">print</span>(np.linalg.det(M[:<span class="num">3</span>, :<span class="num">3</span>]))       <span class="cm"># 行列式</span></code></pre>
+
+<div class="callout" data-kind="micro">
+  <span class="label">这里有个陷阱，之后会专门讲</span>
+  <p><code>reshape(4, 4)</code> 之所以能直接用，是因为 Maya 按行主序吐出数字。换成从 UE 或 Blender 拿到的一维数组，往往要先 <code>.reshape(4, 4).T</code>。<strong>看到一维 16 个数，先问存储顺序</strong>。</p>
+</div>
+
+<h2><span class="num">06</span>小测</h2>
+
+<p>选择题都设计成"必须真会才能答对"。答错不揭晓，可以再试。</p>
+
+<figure class="quiz" data-quiz
+        data-hint="本地 X 轴 = 矩阵的第一行。"
+        data-explain="Maya 的行向量约定下，第 1 行就是本地 X 轴在世界空间的坐标，直接读 (0, 0, −1)。">
+  <p class="quiz-q"><span class="qno">Q1</span>某个 locator 的世界矩阵前三行是 <code>[0 0 −1]</code>、<code>[0 1 0]</code>、<code>[1 0 0]</code>。它的本地 X 轴在世界里指向？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">(0, 0, 1)</button>
+    <button class="q-opt">(−1, 0, 0)</button>
+    <button class="q-opt" data-correct>(0, 0, −1)</button>
+    <button class="q-opt">(0, 1, 0)</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="想想原点：线性变换必须钉死原点。"
+        data-explain="平移会把原点挪走，违反线性变换的定义。齐次坐标用多一个维度把平移伪装成线性变换，所以矩阵扩到 4×4。">
+  <p class="quiz-q"><span class="qno">Q2</span>变换矩阵为什么必须是 4×4，而不是 3×3？</p>
+  <div class="quiz-opts">
+    <button class="q-opt" data-correct>为了让平移也能写成矩阵乘法</button>
+    <button class="q-opt">为了让旋转矩阵保持正交性质</button>
+    <button class="q-opt">为了让法线方向也能参与变换</button>
+    <button class="q-opt">为了容纳非均匀缩放与剪切</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="行列式的绝对值是体积倍数，符号是朝向。"
+        data-explain="行列式的符号表示手性是否反转，绝对值表示体积缩放倍数，所以 det = −1.5 意味着翻面且体积放大 1.5 倍。">
+  <p class="quiz-q"><span class="qno">Q3</span>已知某变换矩阵左上 3×3 的行列式为 −1.5。这说明什么？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">没有负缩放，只是非均匀缩放</button>
+    <button class="q-opt" data-correct>有负缩放，且体积被放大 1.5 倍</button>
+    <button class="q-opt">有负缩放，且体积被缩小 1.5 倍</button>
+    <button class="q-opt">没有负缩放，只有旋转与平移</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="两种约定的区别就是行与列互换。"
+        data-explain="行向量约定与列向量约定互为转置，所以从 Maya 搬到 UE5 需要转置，行列式与特征值不变。">
+  <p class="quiz-q"><span class="qno">Q4</span>Maya 用行向量约定（<code>v′ = v M</code>）。把这个矩阵直接喂给列向量约定的 UE5，必须先做什么？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">对它求逆</button>
+    <button class="q-opt">对它归一化</button>
+    <button class="q-opt">对它取行列式</button>
+    <button class="q-opt" data-correct>对它转置</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<div class="source">
+  <span class="label">主源 · 只看这一个就够</span>
+  <p><a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab">3Blue1Brown —《线性代数的本质》（Essence of Linear Algebra）</a>，尤其是第 3 集 "Linear transformations and matrices"。20 分钟内建立"矩阵 = 基向量的像"这个直觉，比任何教材都快。B 站有官方中文字幕版。<br>
+  想补严谨版本时，读 <a href="https://gamemath.com/book/">《3D Math Primer for Graphics and Game Development》</a>（Dunn &amp; Parberry，免费在线）第 3–4 章。</p>
+</div>
+
+<div class="ask">
+  <b>卡住了就问。</b>我是你的老师，不是文档。特别是这几个点值得追问：
+  <br>· 为什么"原点钉死"就推得出"只需知道基向量的落点"？
+  <br>· 齐次坐标的 w 分量在透视投影里还干了什么？
+  <br>· Maya 的 <code>jointOrient</code> 和这个矩阵是什么关系？
+</div>
+
+<div class="lesson-nav">
+  <div>
+    <span class="dir">下一课</span>
+    <a href="../reference/roadmap.html">W2 · 齐次坐标：把 w 讲透</a>
+  </div>
+  <div style="text-align:right">
+    <span class="dir">配套参考</span>
+    <a href="../reference/glossary.html">术语表</a> ·
+    <a href="../reference/roadmap.html">12 周路线图</a>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
