@@ -43,6 +43,7 @@ Maya 2024 侧全部用 `mayapy + maya.standalone` 实测过，不是凭记忆：
 
 ## 待办 / 想法
 
+- [ ] 三个交互组件（`matrix-lab.js` / `homogeneous-lab.js` / `transform-order-lab.js`）各自重复实现了画布网格、箭头、多边形、标签绘制。抽成 `assets/canvas-kit.js`，否则第四个 lab 会继续抄。
 - [ ] 若用户完成 0001，下一课：齐次坐标与 4×4 的第四列/行（把 w 讲透）。
 - [ ] 需要一个 3D 版的 `matrix-lab`（绕某轴旋转、显示三个基向量），W2 前写。
 - [ ] W7 前准备一个可复用的"rig 事故"素材库（翻面、抖、塌），用于真实案例课。

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0003 · 顺序不是风格问题：S · R · T 与父子链</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script defer src="../assets/quiz.js"></script>
+<script defer src="../assets/transform-order-lab.js"></script>
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">LESSON 0003 · 复合变换</p>
+<h1>顺序不是风格问题</h1>
+<p class="deck">矩阵乘法不满足交换律，这句话你早就知道。这一课要让它变成手上的体感：<strong>同样三个操作，换个顺序，形状直接被剪歪</strong> —— 而且 Maya 的属性面板不会告诉你。</p>
+<p class="meta">
+  <span>约 30 分钟</span>
+  <span>前置：0001 · 0002</span>
+  <span>需要 Maya 2024 或 mayapy</span>
+  <span>2026-11-05</span>
+</p>
+
+<div class="win">
+  <span class="label">这节课结束时你能做到</span>
+  <p>能写出 <code>S → R → T</code> 的正确矩阵链并说清两种约定下的写法差异；能推出 <code>worldMatrix = matrix × parentMatrix</code>；能从世界矩阵是否正交，判断一个子级有没有被父级的非均匀缩放剪歪 —— 即使属性面板上 <code>shear</code> 显示为 0。</p>
+</div>
+
+<h2><span class="num">01</span>先花 60 秒，不看笔记</h2>
+
+<details class="recall">
+  <summary>① <code>w = 0</code> 与 <code>w = 1</code> 的本质区别是什么？</summary>
+  <p><code>w</code> 是平移项的开关：<code>w = 1</code> 时第 4 行（Maya）的平移会加上去，<code>w = 0</code> 时被乘成 0。所以 <code>w = 0</code> 表示方向（无位置），<code>w = 1</code> 表示点。</p>
+</details>
+
+<details class="recall">
+  <summary>② Maya 的平移躺在哪？列向量约定下又躺在哪？</summary>
+  <p>Maya（行向量）在<strong>第 4 行</strong>，索引 12/13/14；列向量约定（数学 / Unity / OpenGL）在<strong>第 4 列</strong>，索引 3/7/11。两者互为转置。</p>
+</details>
+
+<details class="recall">
+  <summary>③ 用 <code>MVector</code> 和 <code>MPoint(w=1)</code> 乘同一个骨骼世界矩阵，结果差在哪？</summary>
+  <p>差一整段<strong>平移</strong>，数值上等于该骨骼的世界位置。<code>MVector</code> 忽略平移，等价于 <code>w = 0</code>。</p>
+</details>
+
+<h2><span class="num">02</span>同样三个操作，换个顺序</h2>
+
+<p>下面左边和右边都在做「缩放 + 旋转 + 平移」这三件事，用的是同一组滑块值。唯一的差别是<strong>缩放和旋转谁先谁后</strong>。</p>
+
+<figure class="sim bleed" data-order-lab data-sx="1.6" data-sy="0.7" data-theta="35" data-tx="0.8" data-ty="0.6">
+  <figcaption class="fig-cap">
+    灰色虚线是原始形状。先点「非均匀缩放」看两边分裂成什么样子，再点「均匀缩放」—— 你会看到<strong>两个结果重合了</strong>。这个对比就是本课的全部要点。
+  </figcaption>
+</figure>
+
+<p>两件事同时发生了，分开看：</p>
+
+<ul>
+  <li><strong>均匀缩放（Sₓ = S_y）</strong>：缩放和旋转可以交换，因为均匀缩放对每个方向一视同仁，先缩后转和先转后缩的结果一样。</li>
+  <li><strong>非均匀缩放（Sₓ ≠ S_y）</strong>：先缩再转 ≠ 先转再缩。右边的形状被<strong>剪切</strong>了 —— 直角不再是直角，正方形变成平行四边形。这个变形在数学上叫 shearing。</li>
+</ul>
+
+<div class="callout" data-kind="mission">
+  <span class="label">为什么这对绑定是致命的</span>
+  <p>剪切是唯一一种<strong>无法被「旋转 + 缩放 + 平移」重新表示</strong>的变形 —— 它把一个刚性的东西变成了斜的。骨骼世界里一旦出现剪切，蒙皮会被拉成斜的、法线会歪、镜像对称会破。而它最常见的来源，就是某个父级被设了非均匀缩放。</p>
+</div>
+
+<p>另外别忘了平移：它和<strong>任何</strong>操作都不交换，连均匀缩放也不行。一个具体例子 —— 点 <code>(1, 0)</code>，旋转 90°，平移 <code>(2, 0)</code>：</p>
+
+<ul>
+  <li>先旋转再平移：<code>(1,0) → (0,1) → (2,1)</code></li>
+  <li>先平移再旋转：<code>(1,0) → (3,0) → (0,3)</code></li>
+</ul>
+
+<p>差了整整一个身位。<strong>所以「平移放最后」不是排版习惯，是必须。</strong></p>
+
+<h2><span class="num">03</span>两种写法，同一个作用顺序</h2>
+
+<p>这里有个特别容易绕晕的地方：<strong>写出来的乘积顺序，在两种约定下是反的；但作用顺序完全相同。</strong></p>
+
+<table>
+  <thead>
+    <tr><th style="width:8rem">约定</th><th style="width:9rem">写法</th><th>怎么读</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>列向量<br><span style="font-size:.85em;color:#8b9099">数学 / Unity / OpenGL</span></td>
+      <td><code>M = T · R · S</code><br><code>v′ = M v</code></td>
+      <td><strong>从右往左读</strong>：S 先作用，然后 R，最后 T</td>
+    </tr>
+    <tr>
+      <td>行向量<br><span style="font-size:.85em;color:#8b9099">Maya / UE / DirectX</span></td>
+      <td><code>M = S · R · T</code><br><code>v′ = v M</code></td>
+      <td><strong>从左往右读</strong>：S 先作用，然后 R，最后 T</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>两行写出来的顺序像是相反的，但<strong>作用顺序一模一样：先缩放，再旋转，最后平移</strong>。这不是巧合，是同一个式子的转置。</p>
+
+<p>我在 Maya 里实测确认过这件事 —— 一个 <code>scale=(2,1,1)</code>、<code>rotateZ=30</code>、<code>translate=(5,3,0)</code> 的 transform：</p>
+
+<div class="eqblock">
+local matrix  vs  <b>S · R · T</b>   →  误差 <span class="hi">0.0</span>　（完全一致）<br>
+local matrix  vs  T · R · S   →  误差 0.5　（对不上）
+</div>
+
+<div class="callout" data-kind="micro">
+  <span class="label">记忆法</span>
+  <p>不要记「谁乘谁」。只记<strong>作用顺序：缩放 → 旋转 → 平移</strong>，然后按约定决定把它写在哪边：列向量倒着写，行向量顺着写。</p>
+</div>
+
+<h2><span class="num">04</span>父子链：一层套一层</h2>
+
+<p>单个物体的矩阵你已经会读了。真实 rig 里每个骨骼都有父级，于是矩阵是一条链。Maya 里的关系是（实测误差 0.0）：</p>
+
+<div class="formula">
+  worldMatrix &nbsp;=&nbsp; matrix &nbsp;×&nbsp; parentMatrix
+</div>
+
+<p>把它和上一节的规则放在一起读（行向量从左往右作用）：<strong>先应用 <code>matrix</code></strong>（把顶点从自身局部空间搬到父空间），<strong>再应用 <code>parentMatrix</code></strong>（从父空间搬到世界）。这正好是「一层套一层」的意思，也解释了为什么这个式子写作 <code>matrix × parentMatrix</code> 而不是反过来。</p>
+
+<p>链条的后果很直接：<strong>父级身上任何奇怪的东西，都会被乘进子级的世界矩阵。</strong></p>
+
+<p>我在 mayapy 里复现了一次。父级 <code>scale = (1.5, 0.5, 1)</code>、<code>rotateY = 40</code>；子级 <code>rotateX = 25</code>，用相对方式挂上去，让子级继承父级：</p>
+
+<div class="eqblock">
+子级 world 的 3×3 行长度 = <span class="hi">[1.5, 0.62, 0.93]</span>　（纯旋转应为 1, 1, 1）<br>
+子级 world 的行点积&nbsp; r1·r2 = <span class="hi">0.287</span>　（正交应为 0）<br>
+子级 <b>shear</b> 属性 = 0, 0, 0　<span class="dim">← 面板显示正常，但它已经歪了</span><br>
+把 inheritsTransform 关掉 → 行长度 [1, 1, 1]，点积 0
+</div>
+
+<p>最后那一行是这个实验里最值钱的发现：<strong>属性面板上 <code>shear</code> 显示 0，但世界矩阵里明确存在剪切。</strong>因为 <code>shear</code> 记录的是节点<em>自身</em>分解出来的剪切，不包含从父级继承来的那部分。所以「面板看起来正常」根本不能作为诊断依据 —— 要看世界矩阵。</p>
+
+<div class="callout" data-kind="warn">
+  <span class="label">诊断动作：检查世界矩阵是否正交</span>
+  <p>把世界矩阵左上 3×3 的三个<strong>行向量</strong>拿出来，两两做点积。纯「旋转 + 缩放」时它们应当互相垂直（点积 ≈ 0）；一旦出现非零值，就说明有剪切。<br>
+  注意：这一步查的是<strong>正交</strong>，不是「长度是否为 1」—— 有缩放时长度的确不为 1，那是正常的。</p>
+</div>
+
+<h2><span class="num">05</span>动手：先预测，再运行</h2>
+
+<p>这次换个规则：<strong>每一段代码先写下你猜的数，再运行</strong>。猜错的过程本身才是在学习。</p>
+
+<p><strong>实验一：两种顺序×两种缩放。</strong>先在纸上写四个数（两种顺序在均匀/非均匀各算一次的标记点），再跑：</p>
+
+<pre><code><span class="kw">import</span> math
+
+<span class="kw">def</span> <span class="fn">rot</span>(p, deg):
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    <span class="kw">return</span> [c * p[<span class="num">0</span>] - s * p[<span class="num">1</span>], s * p[<span class="num">0</span>] + c * p[<span class="num">1</span>]]
+
+<span class="kw">def</span> <span class="fn">srt</span>(p, sx, sy, deg, t):     <span class="cm"># 先缩放 → 再旋转 → 最后平移</span>
+    q = [sx * p[<span class="num">0</span>], sy * p[<span class="num">1</span>]]
+    q = rot(q, deg)
+    <span class="kw">return</span> [q[<span class="num">0</span>] + t[<span class="num">0</span>], q[<span class="num">1</span>] + t[<span class="num">1</span>]]
+
+<span class="kw">def</span> <span class="fn">rst</span>(p, sx, sy, deg, t):     <span class="cm"># 先旋转 → 再缩放 → 最后平移</span>
+    q = rot(p, deg)
+    q = [sx * q[<span class="num">0</span>], sy * q[<span class="num">1</span>]]
+    <span class="kw">return</span> [q[<span class="num">0</span>] + t[<span class="num">0</span>], q[<span class="num">1</span>] + t[<span class="num">1</span>]]
+
+p = [<span class="num">1.1</span>, <span class="num">0.0</span>]
+<span class="kw">print</span>(<span class="st">"均匀 1.4/1.4："</span>, <span class="fn">srt</span>(p, <span class="num">1.4</span>, <span class="num">1.4</span>, <span class="num">35</span>, [<span class="num">.8</span>, <span class="num">.6</span>]), <span class="fn">rst</span>(p, <span class="num">1.4</span>, <span class="num">1.4</span>, <span class="num">35</span>, [<span class="num">.8</span>, <span class="num">.6</span>]))
+<span class="kw">print</span>(<span class="st">"非均匀 1.6/0.7："</span>, <span class="fn">srt</span>(p, <span class="num">1.6</span>, <span class="num">0.7</span>, <span class="num">35</span>, [<span class="num">.8</span>, <span class="num">.6</span>]), <span class="fn">rst</span>(p, <span class="num">1.6</span>, <span class="num">0.7</span>, <span class="num">35</span>, [<span class="num">.8</span>, <span class="num">.6</span>]))</code></pre>
+
+<p><strong>实验二：在 Maya 里制造并识别剪切。</strong>这个实验请务必自己敲：</p>
+
+<pre><code><span class="kw">import</span> maya.cmds <span class="kw">as</span> cmds
+<span class="kw">import</span> maya.api.OpenMaya <span class="kw">as</span> om
+
+cmds.file(new=<span class="kw">True</span>, force=<span class="kw">True</span>)
+p = cmds.createNode(<span class="st">"transform"</span>, name=<span class="st">"parent"</span>)
+cmds.setAttr(p + <span class="st">".scale"</span>, <span class="num">1.5</span>, <span class="num">0.5</span>, <span class="num">1.0</span>)   <span class="cm"># 非均匀缩放</span>
+cmds.setAttr(p + <span class="st">".rotateY"</span>, <span class="num">40</span>)
+
+c = cmds.createNode(<span class="st">"transform"</span>, name=<span class="st">"child"</span>)
+cmds.setAttr(c + <span class="st">".rotateX"</span>, <span class="num">25</span>)
+cmds.parent(c, p, relative=<span class="kw">True</span>)   <span class="cm"># 关键：relative，让子级继承父级</span>
+
+W = om.MMatrix(cmds.getAttr(c + <span class="st">".worldMatrix"</span>))
+g = W.getElement
+rows = [[g(r, i) <span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(<span class="num">3</span>)] <span class="kw">for</span> r <span class="kw">in</span> <span class="kw">range</span>(<span class="num">3</span>)]
+dot = <span class="kw">lambda</span> a, b: <span class="kw">sum</span>(x * y <span class="kw">for</span> x, y <span class="kw">in</span> <span class="kw">zip</span>(a, b))
+
+<span class="kw">print</span>(<span class="st">"行长度:"</span>, [<span class="kw">round</span>(math.sqrt(dot(r, r)), <span class="num">3</span>) <span class="kw">for</span> r <span class="kw">in</span> rows])
+<span class="kw">print</span>(<span class="st">"r1.r2 ="</span>, <span class="kw">round</span>(dot(rows[<span class="num">1</span>], rows[<span class="num">2</span>]), <span class="num">4</span>), <span class="st">"← 非 0 就是有剪切"</span>)
+<span class="kw">print</span>(<span class="st">"面板上的 shear ="</span>, cmds.getAttr(c + <span class="st">".shear"</span>))</code></pre>
+
+<ol class="steps">
+  <li>先猜：子级的 <code>shear</code> 属性会是多少？（提示：它记录的是节点自己的分解）</li>
+  <li>再猜：行长度会不会全都等于 1？为什么？</li>
+  <li>运行，对照。然后把 <code>cmds.parent(c, p)</code> 的 <code>relative=True</code> 去掉重跑一次，观察差在哪 —— 想想哪些数变了、为什么。</li>
+  <li>把 <code>cmds.setAttr(c + ".inheritsTransform", 0)</code> 加上再跑，看剪切是否消失。</li>
+</ol>
+
+<div class="callout" data-kind="mission">
+  <span class="label">这题在真实 rig 里的样子</span>
+  <p>你收到一个绑定：手部跟着前臂走，但一弯肘，手腕处的网格就斜着被扯。查属性面板 —— 没有任何异常，<code>shear</code> 是 0。这时正确动作不是继续刷权重，而是<strong>把前臂的世界矩阵拿出来查正交性</strong>。十有八九是某个父级（比如一个被拉过的 IK 控制器）带了非均匀缩放。找到它，问题就结束了。</p>
+</div>
+
+<h2><span class="num">06</span>小测</h2>
+
+<figure class="quiz" data-quiz
+        data-hint="列向量要从右往左读。"
+        data-explain="列向量 M = T·R·S 从右往左读：S 先作用，然后 R，最后 T。写出来的顺序和作用顺序是反的。">
+  <p class="quiz-q"><span class="qno">Q1</span>列向量约定下 <code>M = T · R · S</code>，它表示的作用顺序是？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">先平移，再旋转，最后缩放</button>
+    <button class="q-opt" data-correct>先缩放，再旋转，最后平移</button>
+    <button class="q-opt">先旋转，再缩放，最后平移</button>
+    <button class="q-opt">顺序无所谓，只要乘在一起</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="想想什么情况下缩放对每个方向都一样。"
+        data-explain="均匀缩放是各向同性的，与旋转可交换；非均匀缩放在不同方向上缩放不同，与旋转交换后结果就变了，表现为剪切。">
+  <p class="quiz-q"><span class="qno">Q2</span>什么情况下「缩放」与「旋转」的先后顺序不影响最终结果？</p>
+  <div class="quiz-opts">
+    <button class="q-opt" data-correct>缩放为均匀缩放时</button>
+    <button class="q-opt">旋转角度小于 90°</button>
+    <button class="q-opt">平移为零的时候</button>
+    <button class="q-opt">任何时候都不影响</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="父级的变换会被乘进来，而它可能是非均匀缩放。"
+        data-explain="世界矩阵 = 子级 local × 父级 world。父级的非均匀缩放乘上子级的旋转后不再是正交矩阵，于是出现剪切，行列向量两两点积不为 0。">
+  <p class="quiz-q"><span class="qno">Q3</span>父级做了非均匀缩放，子级自己带旋转。子级的 <code>worldMatrix</code> 会怎样？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">仍然正交，只是被缩放</button>
+    <button class="q-opt">自动补偿回正交</button>
+    <button class="q-opt" data-correct>出现剪切，不再正交</button>
+    <button class="q-opt">变成不可逆矩阵</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="行向量从左往右作用，所以先 local 后 parent。"
+        data-explain="Maya 行向量约定下 worldMatrix = matrix × parentMatrix，实测误差为 0；先应用 local（进父空间），再应用 parent（进世界）。">
+  <p class="quiz-q"><span class="qno">Q4</span>Maya 里世界矩阵与父子矩阵的正确关系是？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">world = parentMatrix × matrix</button>
+    <button class="q-opt">world 与 parentMatrix 无关</button>
+    <button class="q-opt">world = 逆(matrix) × parentMatrix</button>
+    <button class="q-opt" data-correct>world = matrix × parentMatrix</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<div class="source">
+  <span class="label">主源 · 只看这一个就够</span>
+  <p><a href="https://gamemath.com/book/matrixtransforms.html">《3D Math Primer》第 5 章「Matrices and Linear Transformations」</a>，尤其 <strong>5.6 Combining Transformations</strong> 与 <strong>5.7 Classes of Transformations</strong>（里面有 shearing 的定义和"变换分类"那张表）。<br>
+  Maya 侧的口径以官方节点文档为准：<a href="https://help.autodesk.com/cloudhelp/2024/ENU/Maya-Tech-Docs/Nodes/transform.html">Maya 2024 技术文档 · transform node</a>（内含矩阵合成顺序与 rotateOrder 枚举）。</p>
+</div>
+
+<div class="ask">
+  <b>卡住就问。</b>这一课值得追问的三点：
+  <br>· 为什么「先缩放再旋转」被定为标准顺序，而不是反过来？
+  <br>· 剪切到底能不能被"重新分解"成旋转 + 缩放 + 平移？为什么不能？
+  <br>· Maya 的 <code>offsetParentMatrix</code> 插在链条的哪个位置？它和普通父级有什么本质区别？
+</div>
+
+<div class="lesson-nav">
+  <div>
+    <span class="dir">上一课</span>
+    <a href="0002-homogeneous-coordinates-and-w.html">0002 · 那个 1 在替你按开关</a>
+  </div>
+  <div style="text-align:right">
+    <span class="dir">下一课</span>
+    <a href="../reference/roadmap.html">W4 · 旋转的三种表示</a>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
