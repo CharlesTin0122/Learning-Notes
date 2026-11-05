@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0002 · 那个 1 在替你按开关：齐次坐标与 w</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script defer src="../assets/quiz.js"></script>
+<script defer src="../assets/homogeneous-lab.js"></script>
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">LESSON 0002 · 齐次坐标</p>
+<h1>那个 1 在替你按开关</h1>
+<p class="deck">上一课我们把平移塞进了第四行，但没解释"凭什么"。这一课就讲一件事：<code>w</code> 这个多出来的分量，实际是在决定<strong>平移要不要生效</strong>。</p>
+<p class="meta">
+  <span>约 25 分钟</span>
+  <span>前置：0001</span>
+  <span>需要 Maya 2024 或 mayapy</span>
+  <span>2026-11-05</span>
+</p>
+
+<div class="win">
+  <span class="label">这节课结束时你能做到</span>
+  <p>看到任何量就能判断"这是点还是方向"，该用 <code>w = 1</code> 还是 <code>w = 0</code>；能自己写出 4×4 平移矩阵；能用一行代码在 Maya 里证明"方向不吃平移"，并说清为什么。</p>
+</div>
+
+<h2><span class="num">01</span>先花 60 秒，不看笔记</h2>
+
+<p>上一课的内容如果不翻回去就能答，说明真的内化了。答不出也没关系 —— 那说明该回去重做动手环节，而不是硬着头皮往下学。</p>
+
+<details class="recall">
+  <summary>① Maya 世界矩阵的<strong>第一行</strong>，物理意义是什么？</summary>
+  <p>物体的<strong>本地 X 轴在世界空间里的坐标</strong>（一个方向，长度 = X 方向的缩放）。第二、三行分别是 Y、Z 轴；第四行才是平移。</p>
+</details>
+
+<details class="recall">
+  <summary>② 为什么变换矩阵必须是 4×4，3×3 不够？</summary>
+  <p>因为<strong>平移不是线性变换</strong>：线性变换必须把原点钉死不动，而平移干的第一件事就是把原点挪走。所以任何 3×3 都做不出平移，必须借一个额外的维度。</p>
+</details>
+
+<details class="recall">
+  <summary>③ 一个 joint 的 <code>rotateY = 90</code>、<code>translate = (3, 4, 5)</code>，它的矩阵前三行是？</summary>
+  <p><code>0 0 −1</code> / <code>0 1 0</code> / <code>1 0 0</code>：本地 X 轴转到了世界 −Z，Y 轴没动，Z 轴转到 +X。（第四行是 <code>3 4 5 1</code>。）</p>
+</details>
+
+<h2><span class="num">02</span>一个 1 是怎么变成开关的</h2>
+
+<p>先别看结论，把这行乘法展开看一遍。Maya 用行向量，所以点 <code>(x, y, z, w)</code> 乘矩阵 <code>M</code>，结果四个分量是：</p>
+
+<div class="eqblock">
+x′ = x·m00 + y·m10 + z·m20 + <span class="hi"><b>w·m30</b></span><br>
+y′ = x·m01 + y·m11 + z·m21 + <span class="hi"><b>w·m31</b></span><br>
+z′ = x·m02 + y·m12 + z·m22 + <span class="hi"><b>w·m32</b></span><br>
+w′ = x·m03 + y·m13 + z·m23 + <span class="dim">w·m33</span>
+</div>
+
+<p>看被框住的那三项：它们就是第四行的前三个数 <code>m30 / m31 / m32</code> —— 也就是<strong>平移</strong>。而它们前面乘的都是同一个东西：<code>w</code>。</p>
+
+<p>于是：</p>
+
+<ul>
+  <li><code>w = 1</code>：平移项原样加进去 —— 位置被搬动了。</li>
+  <li><code>w = 0</code>：整个平移项被乘成 0 —— 位置一点没动。</li>
+</ul>
+
+<p><strong>这就是全部机制。</strong>齐次坐标不是什么高深的东西，它只是给平移项配了一个开关。拖动下面这个东西，盯着两个面板的差别。</p>
+
+<figure class="sim bleed" data-hom-lab data-p="-1.2,0.8" data-d="0.87,0.5" data-tx="1" data-ty="0.5" data-theta="0">
+  <figcaption class="fig-cap">
+    左：位置 <code>p</code> 用 <code>w = 1</code>，会跟着平移走。右：方向 <code>d</code> 用 <code>w = 0</code>，<strong>平移对它完全无效</strong>。先把「旋转 θ」调大，你会看到两边<em>都</em>在转；再把「平移」调大，只有左边动。
+  </figcaption>
+</figure>
+
+<details class="recall">
+  <summary>试完先回答我：旋转和位移，对"点"和"方向"的作用一样吗？</summary>
+  <p>不一样。<strong>旋转对两者都生效</strong>（因为旋转在左上 3×3 里，不碰第四行），<strong>位移只对点生效</strong>（因为它乘的是 w）。所以"方向"不是"不能被变换"，而是"不能被平移"。</p>
+</details>
+
+<h2><span class="num">03</span>所以"点"和"方向"天生差一个 w</h2>
+
+<p>这不是人为规定，是几何事实的直接翻译：</p>
+
+<ul>
+  <li><strong>点</strong> 回答"在哪"，所以它<strong>会</strong>被平移影响 → <code>(x, y, z, 1)</code></li>
+  <li><strong>方向</strong> 回答"往哪"，与位置无关 → <code>(x, y, z, 0)</code></li>
+</ul>
+
+<p>反过来想：如果方向也被平移，会变成什么样？你会得到"同一个朝上方向，在场景 A 里朝上，在场景 B 里朝斜上方"—— 这就荒谬了。方向不该因为物体搬到别的位置而改变。</p>
+
+<div class="callout" data-kind="mission">
+  <span class="label">这在绑定里不是学术问题</span>
+  <p>你每天打交道的这些东西<strong>全是方向，一个都不是点</strong>：网格法线、切线、骨骼朝向、约束的 up 轴、IK 的极点方向、双四元数里的旋转轴。把它们当点去乘世界矩阵，你会凭空给它们加上一整个物体的位移 —— 法线会变长变歪，约束会把骨架拉向错误的方向。这类 bug 在场景里看起来像"莫名其妙的偏移"，根因往往就这么一行。</p>
+</div>
+
+<p>有意思的是，Maya 的 Python API 在类型层面就提醒你了 —— <code>MPoint</code> 有第四个分量 <code>w</code>，而 <code>MVector</code> 根本没有 <code>w</code>。同一份矩阵，两种类型算出来的结果不同，这不是 bug，是设计：</p>
+
+<pre><code><span class="cm"># 实测（Maya 2024）：同一个纯平移矩阵 T</span>
+<span class="kw">from</span> maya.api <span class="kw">import</span> OpenMaya <span class="kw">as</span> om
+
+T = om.MMatrix([<span class="num">1</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,  <span class="num">0</span>,<span class="num">1</span>,<span class="num">0</span>,<span class="num">0</span>,  <span class="num">0</span>,<span class="num">0</span>,<span class="num">1</span>,<span class="num">0</span>,  <span class="num">5</span>,<span class="num">7</span>,<span class="num">9</span>,<span class="num">1</span>])
+
+<span class="fn">print</span>(om.MPoint(<span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>, <span class="num">1</span>) * T)   <span class="cm"># MPoint(w=1) → (6, 7, 9, 1)  平移生效</span>
+<span class="fn">print</span>(om.MPoint(<span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>, <span class="num">0</span>) * T)   <span class="cm"># MPoint(w=0) → (1, 0, 0, 0)  平移被忽略</span>
+<span class="fn">print</span>(om.MVector(<span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>) * T)      <span class="cm"># MVector     → (1, 0, 0)     同上，且没有 w</span></code></pre>
+
+<h2><span class="num">04</span>为什么最后一行必须是 <span style="font-style:normal">(0 0 0 1)</span></h2>
+
+<p>刚才那一行展开里，还有一个被涂灰的项：<code>w′ = x·m03 + y·m13 + z·m23 + w·m33</code>。</p>
+
+<p>如果第四行的最后一格 <code>m33</code> 不是 1，而是 2 —— 那么 <code>w′</code> 就变成 2，你带着一个"重了"的 w 继续往下算，下一个矩阵会把它再放大一倍。这正是第 05 节那个坑。</p>
+
+<p>前面三个 0 也一样重要：它们保证 x、y、z <strong>不会漏进 w 里</strong>。所以判断一个矩阵"是不是合法的仿射变换"，最快的办法就是看最后一行（Maya）是不是 <code>0 0 0 1</code>。</p>
+
+<h2><span class="num">05</span>w 不只是开关：一般齐次坐标</h2>
+
+<p>到这里你可能会问：既然 w 只是 0 或 1，为什么书上说它可以是任意数？</p>
+
+<p>因为 <code>(x, y, z, w)</code> 和 <code>(kx, ky, kz, kw)</code> 表示<strong>同一个点</strong>。真正的坐标要除以 w：</p>
+
+<div class="formula">
+  齐次 (x, y, z, w) &nbsp;⟶&nbsp; 真实位置 (x/w, y/w, z/w)
+</div>
+
+<p>下面这组数是我在 Maya 里实测出来的（纯平移 <code>(5, 7, 9)</code>，点 <code>(1, 1, 1)</code>）：</p>
+
+<table>
+  <thead>
+    <tr><th>输入 MPoint</th><th>乘完的结果</th><th>除以 w 之后</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>(1, 1, 1, <b>1</b>)</code></td><td><code>(6, 8, 10, 1)</code></td><td><code>(6, 8, 10)</code></td></tr>
+    <tr><td><code>(1, 1, 1, <b>2</b>)</code></td><td><code>(11, 15, 19, 2)</code></td><td><code>(5.5, 7.5, 9.5)</code></td></tr>
+    <tr><td><code>(1, 1, 1, <b>0.5</b>)</code></td><td><code>(3.5, 4.5, 5.5, 0.5)</code></td><td><code>(7, 9, 11)</code></td></tr>
+  </tbody>
+</table>
+
+<p>验证一下第二行：<code>(1,1,1,2)</code> 本身代表 <code>(0.5, 0.5, 0.5)</code>；平移 <code>(5,7,9)</code> 之后是 <code>(5.5, 7.5, 9.5)</code> —— 和除以 w 的结果一致。<strong>三种写法描述的是同一个点在运动。</strong></p>
+
+<div class="callout" data-kind="warn">
+  <span class="label">两个容易踩反的点</span>
+  <p>① Maya 的 <code>MPoint * MMatrix</code> <strong>不会</strong>帮你除以 w —— 它就老老实实把 w 带出来。要真实坐标，得自己除。<br>
+  ② 图形管线里是<strong>由 GPU 在裁剪后做透视除法</strong>的（那一步才把 w 除下去），所以投影矩阵会故意把 <code>w</code> 设成"深度"而不是 1。这也是"齐次坐标"这个名字的来历。<sup class="cite"><a href="https://www.songho.ca/math/homogeneous/homogeneous.html">[1]</a></sup></p>
+</div>
+
+<p>这条线我们会在 <strong>W10（蒙皮/法线的逆转置）</strong>和 <strong>W11（曲线与投影）</strong>再碰面。现在你只要记住：<strong>w 是"这个量该不该被平移"的开关；在通用情形下，它还是"这一族坐标的缩放权重"。</strong></p>
+
+<h2><span class="num">06</span>动手：自己造一个平移矩阵</h2>
+
+<p>先别用 <code>setAttr</code>，<strong>手造</strong>矩阵 —— 这样你才知道那 16 个数是怎么排的。</p>
+
+<pre><code><span class="kw">import</span> maya.api.OpenMaya <span class="kw">as</span> om
+
+<span class="kw">def</span> <span class="fn">translation_matrix</span>(tx, ty, tz):
+    <span class="cm"># Maya 行向量约定：平移躺在第四行</span>
+    <span class="kw">return</span> om.MMatrix([
+        <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>, <span class="num">0</span>,
+        <span class="num">0</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>,
+        <span class="num">0</span>, <span class="num">0</span>, <span class="num">1</span>, <span class="num">0</span>,
+        tx, ty, tz, <span class="num">1</span>,
+    ])
+
+T = translation_matrix(<span class="num">5</span>, <span class="num">7</span>, <span class="num">9</span>)
+
+<span class="fn">print</span>(om.MPoint(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">1</span>) * T)   <span class="cm"># 点：应得 (6, 9, 12, 1)</span>
+<span class="fn">print</span>(om.MPoint(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">0</span>) * T)   <span class="cm"># 方向：应得 (1, 2, 3, 0)</span>
+<span class="fn">print</span>(om.MVector(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>) * T)      <span class="cm"># 方向：应得 (1, 2, 3)</span></code></pre>
+
+<p>然后是三个必须真做一遍的实验：</p>
+
+<ol class="steps">
+  <li><strong>验证手造矩阵是对的</strong>：在 Maya 里建一个 locator，<code>setAttr</code> 它的 <code>translate</code> 为 <code>(5,7,9)</code>，读 <code>worldMatrix</code>，和你手造的 <code>T</code> 逐个数对比。应该完全一致。</li>
+  <li><strong>抓一个真实的 bug</strong>：拿一个骨骼的朝向（比如 <code>joint</code> 的本地 X 轴 <code>(1,0,0)</code>），先用 <code>MVector</code> 乘世界矩阵，再用 <code>MPoint(x,y,z,1)</code> 乘同一个矩阵。把两个结果都打印出来 —— 后者多出来的正好是这个骨骼的世界位移。</li>
+  <li><strong>故意破坏最后一行</strong>：把 <code>T</code> 的最后一格从 <code>1</code> 改成 <code>2</code>，再重复第 1 个实验。观察 w 是怎么变成 2 的，以及"再乘一次"会变成 4。</li>
+</ol>
+
+<p>想看纯数学版（不用 Maya），用 NumPy 把同一件事写一遍：</p>
+
+<pre><code><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="kw">def</span> <span class="fn">translate</span>(tx, ty, tz):
+    M = np.eye(<span class="num">4</span>)
+    M[:<span class="num">3</span>, <span class="num">3</span>] = (tx, ty, tz)    <span class="cm"># 列向量约定：平移在第 4 列</span>
+    <span class="kw">return</span> M
+
+M = translate(<span class="num">5</span>, <span class="num">7</span>, <span class="num">9</span>)
+<span class="fn">print</span>((M @ np.array([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">1</span>]))[:<span class="num">3</span>])   <span class="cm"># 点   → [6 9 12]</span>
+<span class="fn">print</span>((M @ np.array([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">0</span>]))[:<span class="num">3</span>])   <span class="cm"># 方向 → [1 2 3]</span></code></pre>
+
+<div class="callout" data-kind="micro">
+  <span class="label">注意 NumPy 版和 Maya 版不一样</span>
+  <p>NumPy 用<strong>列向量</strong>约定（<code>M @ v</code>，平移在第 4 <strong>列</strong>），Maya 用<strong>行向量</strong>（<code>v * M</code>，平移在第 4 <strong>行</strong>）。两者写出来是转置关系，但算出来的几何结果一致 —— 这正是 0001 里那张并排图的用处。别把两个片段的数组照抄。</p>
+</div>
+
+<h2><span class="num">07</span>小测</h2>
+
+<figure class="quiz" data-quiz
+        data-hint="回到那个展开式：平移项前面乘的是什么？"
+        data-explain="展开式里 m30/m31/m32 前面都乘着 w。所以 w=0 时平移项整个消失，与「方向没有位置」这件事在数学上是同一句话。">
+  <p class="quiz-q"><span class="qno">Q1</span>平移只作用于点、不作用于方向，机制上是因为？</p>
+  <div class="quiz-opts">
+    <button class="q-opt" data-correct>方向向量的 w 分量为 0</button>
+    <button class="q-opt">方向向量总是单位长度</button>
+    <button class="q-opt">方向向量只存在于三维</button>
+    <button class="q-opt">方向向量由叉积产生</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="w′ = x·m03 + y·m13 + z·m23 + w·m33。"
+        data-explain="m33 就是 w 自己的系数。它变成 2，那么进来的 w 会被放大成 2 倍，再传到下一个矩阵继续翻倍，几何上等于把世界按透视缩放。">
+  <p class="quiz-q"><span class="qno">Q2</span>Maya 矩阵最后一行是 <code>0 0 0 2</code> 而不是 <code>0 0 0 1</code>，最直接的后果是？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">平移量会变成原先两倍</button>
+    <button class="q-opt">矩阵立即变成不可逆</button>
+    <button class="q-opt" data-correct>所有点的 w 会被翻倍</button>
+    <button class="q-opt">旋转方向会被整体反转</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="齐次坐标要除以 w 才是真实位置。"
+        data-explain="(11,15,19,2) 除以 2 得 (5.5,7.5,9.5)。验证：(1,1,1,2) 代表点 (0.5,0.5,0.5)，平移 (5,7,9) 后正是 (5.5,7.5,9.5)。">
+  <p class="quiz-q"><span class="qno">Q3</span>纯平移 <code>(5,7,9)</code> 作用在 <code>MPoint(1,1,1,2)</code> 上得到 <code>(11,15,19, w=2)</code>。它代表的真实位置是？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">(7, 9, 11)</button>
+    <button class="q-opt">(11, 15, 19)</button>
+    <button class="q-opt">(6, 8, 10)</button>
+    <button class="q-opt" data-correct>(5.5, 7.5, 9.5)</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="问的是「往哪」，不是「在哪」。"
+        data-explain="法线表示方向，与位置无关，必须用 w=0；其余三项都是空间中的某个位置，必须用 w=1。">
+  <p class="quiz-q"><span class="qno">Q4</span>下面哪个量必须用 <code>w = 0</code> 来变换？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">骨骼根部在世界里的位置</button>
+    <button class="q-opt" data-correct>网格表面的法线方向</button>
+    <button class="q-opt">顶点在绑定姿势的坐标</button>
+    <button class="q-opt">IK 末端目标的位置</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<div class="source">
+  <span class="label">主源 · 只看这一个就够</span>
+  <p><a href="https://gamemath.com/book/matrixmore.html#homogeneous_matrices">《3D Math Primer for Graphics and Game Development》6.4 节：4×4 Homogeneous Matrices</a> —— 免费在线版，专门讲这一课的内容，而且它把"行向量 / 列向量"两种写法并排对照（正是 4.1.8 节）。<br>
+  想再补一层直觉，看 <a href="https://www.songho.ca/math/homogeneous/homogeneous.html">Song Ho Ahn — Homogeneous Coordinates</a>：为什么平行线能在无穷远相交。</p>
+</div>
+
+<div class="ask">
+  <b>卡住就问。</b>这一课最值得追问的三个点：
+  <br>· 为什么旋转<em>可以</em>作用在方向上，平移却不行？它们在矩阵里位置有什么本质区别？
+  <br>· 法线为什么不能直接用物体矩阵变换，要用逆转置？（可以直接跳到 W10 相关的那一节）
+  <br>· 如果 w 不是 0 也不是 1，在 rigging 里什么时候会真的遇到？
+</div>
+
+<div class="lesson-nav">
+  <div>
+    <span class="dir">上一课</span>
+    <a href="0001-matrix-as-coordinate-snapshot.html">0001 · 矩阵是坐标系的快照</a>
+  </div>
+  <div style="text-align:right">
+    <span class="dir">下一课</span>
+    <a href="../reference/roadmap.html">W3 · 变换的组合与顺序</a>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

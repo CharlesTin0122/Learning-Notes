@@ -664,6 +664,23 @@ table.fixed { table-layout: fixed; }
   color: var(--ink-soft);
 }
 
+/* ---------- 等式块（手推展开式，可复用） ---------- */
+.eqblock {
+  font-family: var(--mono);
+  font-size: 0.855rem;
+  line-height: 2;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.95rem 1.1rem;
+  margin: 1.3rem 0;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+.eqblock b { color: var(--amber); font-weight: 600; }
+.eqblock .dim { color: var(--ink-faint); }
+.eqblock .hi { background: var(--amber-soft); border-radius: 2px; padding: 0 0.2rem; }
+
 /* ---------- 回忆卡（retrieval practice） ---------- */
 details.recall {
   margin: 1.5rem 0;
