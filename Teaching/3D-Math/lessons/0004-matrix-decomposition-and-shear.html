@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0004 · 把那 16 个数拆开：矩阵分解与剪切</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script defer src="../assets/quiz.js"></script>
+<script defer src="../assets/decompose-lab.js"></script>
+</head>
+<body>
+<div class="page">
+
+<p class="kicker">LESSON 0004 · 矩阵分解</p>
+<h1>把那 16 个数拆开</h1>
+<p class="deck">你已经会用 Decompose Matrix 节点了。这一课要让你<strong>不再需要它</strong> —— 因为分队、缩放、剪切是怎么从矩阵里被读出来的，只有三步。</p>
+<p class="meta">
+  <span>约 30 分钟</span>
+  <span>前置：0001–0003</span>
+  <span>需要 mayapy</span>
+  <span>2026-11-05</span>
+</p>
+
+<div class="win">
+  <span class="label">这节课结束时你能做到</span>
+  <p>给出任意一个 3×3 矩阵，能手算它的三轴缩放、旋转和剪切；能说清 Maya 的 <code>shear</code> 属性为什么在面板上显示 0 而 <code>decomposeMatrix</code> 却报 0.575；能解释为什么剪切被"挪到 local 里"并不等于被消除。</p>
+</div>
+
+<h2><span class="num">01</span>先花 60 秒，不看笔记</h2>
+
+<details class="recall">
+  <summary>① 一个矩阵出现剪切，最快的判断依据是什么？</summary>
+  <p>看左上 3×3 的<strong>行向量两两点积</strong>。纯旋转 + 缩放时三点积应当都是 0；出现非零值就是不正交，即存在剪切。</p>
+</details>
+
+<details class="recall">
+  <summary>② 父级有非均匀缩放，子级的 <code>shear</code> 属性为什么可能是 0？</summary>
+  <p>因为 <code>shear</code> 属性记录的是节点<strong>自身局部变换</strong>分解出的剪切，不包含从父级继承的部分。要看继承来的剪切，必须分解<strong>世界矩阵</strong>。</p>
+</details>
+
+<details class="recall">
+  <summary>③ <code>worldMatrix</code> 与 <code>matrix</code>、<code>parentMatrix</code> 的关系？</summary>
+  <p><code>worldMatrix = matrix × parentMatrix</code>（Maya 行向量约定，实测误差 0）。先应用 local（进父空间），再应用 parent（进世界）。</p>
+</details>
+
+<h2><span class="num">02</span>分解就是"三步剥洋葱"</h2>
+
+<p>先说清楚分解到底在做什么。一个 3×3 矩阵可以被唯一地写成：</p>
+
+<div class="formula">
+  M &nbsp;=&nbsp; Shear · Rotation · Scale
+</div>
+
+<p>"分解"就是反过来：给定 <code>M</code>，把这三个东西各自剥出来。它是<strong>唯一确定</strong>的，所以不是一个"大概估一下"的过程 —— 有精确答案。</p>
+
+<p>而剥法就是<strong>Gram-Schmidt 正交化</strong>。核心思想一句话：<em>把每一行（行向量约定下就是基向量）里"不属于前面那些方向"的部分剥出来。</em></p>
+
+<p>下面这个东西可以拖。抓住青色箭头（î）和橙色箭头（ĵ）移动，看读数和三个步骤怎么变。</p>
+
+<figure class="sim bleed" data-decompose-lab data-m="1.35,0.3,0.55,1.15">
+  <figcaption class="fig-cap">
+    拖动两个箭头尖端。<span style="color:#a83232">红色</span>那一段就是剪切分量 —— 它是 <code>ĵ</code> 里"垂直于 î"之外多出来的部分。把两个箭头拖成互相垂直，红色段消失，shear 归零。
+  </figcaption>
+</figure>
+
+<p>读数和下面三步是联动的，把公式和画面钉在一起看：</p>
+
+<div class="eqblock">
+<b>①</b> scale_x = |î|　　　　　　　　　　　<span class="dim">差的只是长度</span><br>
+<b>②</b> p = ĵ 在 î 方向上的投影　　　　　 <span class="dim">这段"斜出去"的量</span><br>
+&nbsp;&nbsp;&nbsp; ĵ_orth = ĵ − p·î̂　　　　　　　<span class="dim">剥掉投影，剩下真正垂直的部分</span><br>
+&nbsp;&nbsp;&nbsp; scale_y = |ĵ_orth|<br>
+<b>③</b> shear = p ÷ scale_y　　　　　　　<span class="dim">除以"自己的"缩放，不是前一个</span>
+</div>
+
+<div class="callout" data-kind="warn">
+  <span class="label">第三步是最容易搞错的地方</span>
+  <p>shear 用的是<strong>投影 ÷ 它自己所在那一行的 scale</strong>（<code>p / scale_y</code>），<strong>不是</strong>除以前一行的 scale（<code>p / scale_x</code>）。我在实测里一开始就猜错成后者：算出来 <code>0.748</code>，而 Maya 报 <code>0.573</code>。改成除以自己的 scale 之后，四组随机用例全部精确吻合。</p>
+</div>
+
+<h2><span class="num">03</span>你的 0.575 是怎么来的</h2>
+
+<p>回到你的实验。父级 <code>scale=(1.5, 0.5, 1)</code>、<code>rotateY=40</code>，子级 <code>rotateX=25</code>，用 <code>relative=True</code> 挂上。子级的世界矩阵左上 3×3 是：</p>
+
+<div class="eqblock">
+<span class="dim">行 0</span>　 1.14907　 0.00000　−0.96418<br>
+<span class="dim">行 1</span>　 0.27165　 0.45315　 0.32374<br>
+<span class="dim">行 2</span>　 0.58256　−0.21131　 0.69427
+</div>
+
+<p>按上一节的三步走一遍：</p>
+
+<ol class="steps">
+  <li><code>scale_x = |行 0| = 1.50000</code>　—— 正是父级的 <code>scaleX = 1.5</code>，它原封不动传下来了</li>
+  <li>把行 1、行 2 沿行 0 方向的投影减掉，得到正交化后的长度：<code>scale_y = 0.61964</code></li>
+  <li>行 2 在正交化后的行 1 方向上的投影 = <code>0.46360</code>，
+      <br><code>shear = 0.46360 ÷ 0.80692 = 0.57453</code>　←　<strong>就是你看到的 0.575</strong></li>
+</ol>
+
+<p>所以那个数字不是玄学，它是<strong>"行 2 斜出去多少 ÷ 行 2 自己的长度"</strong>。它在说：这个子级的坐标系已经不是直角的了，第三根轴相对第二根轴歪了 <code>tan⁻¹(0.5745) ≈ 29.9°</code>。</p>
+
+<div class="callout" data-kind="mission">
+  <span class="label">为什么这个数值得你亲手算一次</span>
+  <p>节点是个黑盒：它给你一个数，你不知道这个数什么情况下会变大、什么情况下无所谓。<strong>手算过一次之后，你会知道 shear 的大小直接等于"歪了多少度"</strong> —— 于是 0.05 和 0.57 对你来说不再是两个数字，而是"几乎没事"和"歪了 30 度，必须修"。这个判断力是节点给不了你的。</p>
+</div>
+
+<h2><span class="num">04</span>纠正一个推理：剪切没有消失，它搬家了</h2>
+
+<p>你对第 2 问的回答是"去掉 <code>relative=True</code> 后 shear 会归零，因为 <code>relative=True</code> 让子对象保持了自己的局部变换"。</p>
+
+<p>前半句对 —— 确实归零了。但<strong>因果讲反了，而且真相更有意思</strong>。我实测了两种挂法：</p>
+
+<table class="compare">
+  <thead>
+    <tr>
+      <th style="width:8.5rem">挂法</th>
+      <th>world 分解 shear</th>
+      <th>子级 local 矩阵</th>
+      <th>local 行点积</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>relative=True</code></td>
+      <td><code>0, 0, 0.5745</code></td>
+      <td>干净的纯旋转</td>
+      <td><code>0.00000</code></td>
+    </tr>
+    <tr>
+      <td><code>relative=False</code><br><span style="font-size:.85em;color:#8b9099">（默认）</span></td>
+      <td><code>0, 0, 0</code></td>
+      <td><strong>剪切跑到这里了</strong><br><code>0.076, 0.343, −0.788</code></td>
+      <td><code>−1.23699</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>看清楚发生了什么：<strong>剪切一次都没有消失，它只是被挪进了 local 矩阵里。</strong></p>
+
+<p>原因是 <code>relative=False</code> 时 Maya 要<strong>保住子级的世界位置不变</strong>，而这个补偿只能写进子级的本地变换 —— 把父级的非均匀缩放逆回去，代价就是在 local 里塞进一堆剪切。所以 local 变成了歪的，world 反而是正的。</p>
+
+<div class="callout" data-kind="warn">
+  <span class="label">这条比原结论重要得多</span>
+  <p>"world 矩阵看起来干净"<strong>不能</strong>作为问题已解决的证据。剪切可以在 local 和 world 之间搬家：<br>
+  · 剪切在 <strong>world</strong> → 子级的朝向、蒙皮、约束都会歪，但它的动画通道是干净的；<br>
+  · 剪切在 <strong>local</strong> → 子级的动画通道本身已经是歪的，你一旦改父级或重新挂接，问题立刻又冒出来。<br>
+  真正干净的标准只有一条：<strong>local 和 world 都不存在剪切</strong>。</p>
+</div>
+
+<h2><span class="num">05</span>动手：写一个自己的 decomposeMatrix</h2>
+
+<p>这次不给完整代码 —— 只给骨架和逐步验证法。<strong>先自己写，卡住了再问我要。</strong></p>
+
+<pre><code><span class="kw">import</span> math
+<span class="kw">import</span> maya.api.OpenMaya <span class="kw">as</span> om
+
+
+<span class="kw">def</span> <span class="fn">decompose3</span>(M):
+    <span class="st">"""行向量约定：行 = 基向量。返回 (scale, rot_deg, shear)。"""</span>
+    g = M.getElement
+    rows = [[g(r, c) <span class="kw">for</span> c <span class="kw">in</span> <span class="kw">range</span>(<span class="num">3</span>)] <span class="kw">for</span> r <span class="kw">in</span> <span class="kw">range</span>(<span class="num">3</span>)]
+
+    dot = <span class="kw">lambda</span> a, b: <span class="kw">sum</span>(x * y <span class="kw">for</span> x, y <span class="kw">in</span> <span class="kw">zip</span>(a, b))
+    nrm = <span class="kw">lambda</span> a: math.sqrt(dot(a, a))
+
+    <span class="cm"># ① scale_x</span>
+    s0 = nrm(rows[<span class="num">0</span>])
+    u0 = [x / s0 <span class="kw">for</span> x <span class="kw">in</span> rows[<span class="num">0</span>]]
+
+    <span class="cm"># ② 剥掉 row1 在 u0 上的投影</span>
+    p1 = dot(rows[<span class="num">1</span>], u0)
+    v1 = [rows[<span class="num">1</span>][i] - p1 * u0[i] <span class="kw">for</span> i <span class="kw">in</span> <span class="kw">range</span>(<span class="num">3</span>)]
+    s1 = nrm(v1)
+    u1 = [x / s1 <span class="kw">for</span> x <span class="kw">in</span> v1]
+
+    <span class="cm"># ③ 同样剥掉 row2 的两次投影</span>
+    p2a = dot(rows[<span class="num">2</span>], u0)
+    p2b = dot(rows[<span class="num">2</span>], u1)
+    v2 = [rows[<span class="num">2</span>][i] - p2a * u0[i] - p2b * u1[i] <span class="kw">for</span> i <span class="kw">in</span> <span class="num">range</span>(<span class="num">3</span>)]
+    s2 = nrm(v2)
+    u2 = [x / s2 <span class="kw">for</span> x <span class="kw">in</span> v2]
+
+    <span class="cm"># shear：投影 ÷ 自己这一行的 scale</span>
+    shear = [p1 / s1, p2a / s2, p2b / s2]
+
+    <span class="cm"># 旋转：三个正交行直接组成旋转矩阵</span>
+    R = om.MMatrix([u0[<span class="num">0</span>], u0[<span class="num">1</span>], u0[<span class="num">2</span>], <span class="num">0</span>,
+                    u1[<span class="num">0</span>], u1[<span class="num">1</span>], u1[<span class="num">2</span>], <span class="num">0</span>,
+                    u2[<span class="num">0</span>], u2[<span class="num">1</span>], u2[<span class="num">2</span>], <span class="num">0</span>,
+                    <span class="num">0</span>, <span class="num">0</span>, <span class="num">0</span>, <span class="num">1</span>])
+    e = om.MTransformationMatrix(R).rotation()
+    rot = [math.degrees(e.x), math.degrees(e.y), math.degrees(e.z)]
+
+    <span class="kw">return</span> [s0, s1, s2], rot, shear</code></pre>
+
+<p>验证它 —— 这一步不能省，因为"看起来对"和"跟 Maya 一致"是两件事：</p>
+
+<pre><code>cmds.file(new=<span class="kw">True</span>, force=<span class="kw">True</span>)
+n = cmds.createNode(<span class="st">"transform"</span>)
+cmds.setAttr(n + <span class="st">".scale"</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>)
+cmds.setAttr(n + <span class="st">".rotate"</span>, <span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>)
+cmds.setAttr(n + <span class="st">".shear"</span>, <span class="num">0.2</span>, <span class="num">0.0</span>, <span class="num">0.3</span>, type=<span class="st">"double3"</span>)
+
+W = om.MMatrix(cmds.getAttr(n + <span class="st">".worldMatrix"</span>))
+<span class="kw">print</span>(<span class="fn">decompose3</span>(W))
+
+<span class="cm"># 对照官方节点</span>
+dm = cmds.createNode(<span class="st">"decomposeMatrix"</span>)
+cmds.connectAttr(n + <span class="st">".worldMatrix"</span>, dm + <span class="st">".inputMatrix"</span>)
+<span class="kw">print</span>(cmds.getAttr(dm + <span class="st">".outputScale"</span>)[<span class="num">0</span>])
+<span class="kw">print</span>(cmds.getAttr(dm + <span class="st">".outputRotate"</span>)[<span class="num">0</span>])
+<span class="kw">print</span>(cmds.getAttr(dm + <span class="st">".outputShear"</span>)[<span class="num">0</span>])</code></pre>
+
+<p>我在四组随机用例上跑过这个实现，<strong>scale / rot / shear 三项全部与 <code>decomposeMatrix</code> 精确一致</strong>（误差 &lt; 1e-3）：</p>
+
+<div class="eqblock">
+scale=(1.5,0.5,1) rot=(0,40,0)　　 shear=(0,0,0)　　　<span class="hi">三项全对</span><br>
+scale=(1,1,1)　　 rot=(25,40,0)　 shear=(0,0,0.5)　　<span class="hi">三项全对</span><br>
+scale=(2,3,4)　　 rot=(10,20,30)　shear=(0.2,0,0.3)　<span class="hi">三项全对</span><br>
+scale=(1.7,0.9,1.3) rot=(33,-17,62) shear=(0,0.1,0.25) <span class="hi">三项全对</span>
+</div>
+
+<ol class="steps">
+  <li>先用上面那组 <code>scale=(2,3,4)</code>、<code>shear=(0.2,0,0.3)</code> 验证，应该直接对上。</li>
+  <li>再自己造一组：<code>scale=(1.8, 0.6, 1.1)</code>、<code>rotate=(15, -25, 50)</code>、<code>shear=(0, 0.15, 0)</code>，看还能不能对上。</li>
+  <li>故意把 shear 公式改成 <code>p1 / s0</code>（除以别人家的 scale），看它从哪一组开始对不上 —— 亲手撞一次比我讲十遍有用。</li>
+  <li>回到 0003 的父子链场景，用你的 <code>decompose3</code> 分解子级的 local 矩阵，确认它和 world 的剪切是<strong>互补</strong>的。</li>
+</ol>
+
+<h2><span class="num">06</span>小测</h2>
+
+<figure class="quiz" data-quiz
+        data-hint="第二步写的是 投影 ÷ scale_y。"
+        data-explain="Maya 约定 shear 用投影除以该行自身正交化后的长度（自己的 scale），不是前一行的 scale。这一点实测确认过。">
+  <p class="quiz-q"><span class="qno">Q1</span>按本课的约定，<code>shear</code> 的正确算法是？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">投影 ÷ 前一行缩放</button>
+    <button class="q-opt" data-correct>投影 ÷ 该行自身缩放</button>
+    <button class="q-opt">投影 ÷ 两行缩放之积</button>
+    <button class="q-opt">投影 ÷ 三轴缩放之和</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="分解分的是哪一个矩阵？"
+        data-explain="shear 属性只反映节点自身的局部变换分解；要拿到继承自父级的剪切，必须分解世界矩阵，所以节点 decomposeMatrix 才报出 0.575。">
+  <p class="quiz-q"><span class="qno">Q2</span>为什么 <code>shear</code> 属性是 0，而 <code>decomposeMatrix</code> 报 0.575？</p>
+  <div class="quiz-opts">
+    <button class="q-opt" data-correct>前者只看局部，后者看世界</button>
+    <button class="q-opt">前者是近似值，后者是精确值</button>
+    <button class="q-opt">前者忽略了旋转，后者包含旋转</button>
+    <button class="q-opt">前者单位不同，需要换算</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="对比表里 local 的行点积是多少？"
+        data-explain="relative=False 保留世界位置，补偿被烘进 local，于是剪切从 world 转移到 local，local 行点积变成 −1.237，并不干净。">
+  <p class="quiz-q"><span class="qno">Q3</span>去掉 <code>relative=True</code> 后 shear 归零。这说明问题解决了吗？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">解决了，world 干净就没问题</button>
+    <button class="q-opt">解决了，local 也随之干净</button>
+    <button class="q-opt" data-correct>没有，剪切转移到 local</button>
+    <button class="q-opt">没有，只是被 Maya 忽略了</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<figure class="quiz" data-quiz
+        data-hint="第 0 行是最先处理、没有前序方向可剥的那一行。"
+        data-explain="第一行没有前序方向可以剥，正交化后就是它自己，所以 shear 的 xy 分量只可能来自行 1 对行 0 的投影，除以行 1 自身长度。">
+  <p class="quiz-q"><span class="qno">Q4</span>为什么第 0 行永远不会有与之相关的 shear 分量？</p>
+  <div class="quiz-opts">
+    <button class="q-opt">第 0 行长度总是等于 1</button>
+    <button class="q-opt">第 0 行只承载平移信息</button>
+    <button class="q-opt">第 0 行总是不参与分解</button>
+    <button class="q-opt" data-correct>第 0 行没有前序可剥</button>
+  </div>
+  <p class="quiz-fb" hidden></p>
+</figure>
+
+<div class="source">
+  <span class="label">主源 · 只看这一个就够</span>
+  <p><a href="https://gamemath.com/book/matrixmore.html#orthogonal_matrices">《3D Math Primer》6.3 节：Orthogonal Matrices</a> —— 尤其 <strong>6.3.3 Orthogonalizing a Matrix</strong>，讲的就是 Gram-Schmidt 在矩阵上的用法，也就是本课手算的那三步。<br>
+  要看 shear 在 Maya 里的官方口径：<a href="https://help.autodesk.com/cloudhelp/2024/ENU/Maya-Tech-Docs/Nodes/transform.html">Maya 2024 技术文档 · transform node</a>（矩阵合成顺序里 shear 的位置）。</p>
+</div>
+
+<div class="ask">
+  <b>卡住就问。</b>这一课值得追问的三点：
+  <br>· 为什么分解是唯一的？如果允许换一种乘法顺序，还能得到别的答案吗？
+  <br>· 负缩放（镜像）在分解里怎么体现？它和"翻面"的 det 是什么关系？
+  <br>· 法线为什么必须用逆转置而不能直接乘？用这课的分解视角怎么解释？
+</div>
+
+<div class="lesson-nav">
+  <div>
+    <span class="dir">上一课</span>
+    <a href="0003-order-matters-srt-and-parent-chain.html">0003 · 顺序不是风格问题</a>
+  </div>
+  <div style="text-align:right">
+    <span class="dir">下一课</span>
+    <a href="../reference/roadmap.html">W4 · 旋转的三种表示</a>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
