@@ -2,6 +2,11 @@
 
 - MHB.1（MetaHuman Body 1.0）身体的 **RBF 修正姿势（corrective pose）参考手册**，覆盖 7 个区域共 46 个修正姿势。
 - 本笔记为原英文 PDF 的中文翻译整理，原始文件：[MHB1_Body_Corrective_Pose_Reference.pdf](MHB1_Body_Corrective_Pose_Reference.pdf)
+- 配套落地笔记（机制验证与 Maya 方案）：[7.0-RigLogic驱动Blendshape修形-机制验证与Maya落地](7.0-RigLogic驱动Blendshape修形-机制验证与Maya落地.md)
+- **它是叠加细化，不是替代**：文档里的热力图就是用来判断“哪里已经被关节修好了”（暖色）——blendshape 只补关节式修形做不出来的残余（褶皱、体积、滑动）。不要做重复修形，否则会双重补偿。
+- **只能在既有姿势集上扩展**：Epic 的 MetaHuman Creator 校验会拒绝增删 RBF 姿势/solver，所以这条路的设计意图就是——DNA 求解器保持原样，把你的新修形做成 blendshape 挂在已有权重上。
+- **命名必须精确**：UE 里 RigLogic 驱动的是 `body_lod0_mesh__<channel 名>`，骨架网格上没有这个名字的 morph target 就**静默跳过**，不报错。这是个很容易卡半天的坑。
+- **同一机制在头部 DNA 里也在用**（FACIAL 的修正 blendshape 同样走控制索引），所以这套理解可以直接迁移。
 
 ## 如何阅读本文档
 
@@ -14,6 +19,13 @@
 
 - 热力图色阶（灰 = 无变化 → 红 = 该姿势最大值）：
 	- ![](attachments/MHB1_legend_heat.jpg)
+
+## 读表须知（实测补充）
+
+- **索引是绝对索引**：如 187 = raw 176 + PSD + ML + 偏移，是整个控制缓冲的下标；给 channel 写 behavior input 时必须用绝对值，写相对偏移会静默错位。
+- **每个 solver 在 DNA 里比本文档多一个 `default` 姿势**（中性姿势、索引 176、无关节输出、值全 0）：本文档的「4 poses」不含它，实际 DNA 是 5 个。
+- **`max corrective` 是蒙皮顶点最大位移（cm）**，与关节增量不是同一量纲，不能直接换算比较；实测 6 例中 2 例与本文档差 2~3%，其余姿势偏差更大。
+- **`drives` 列在 Maya 里还会包含 `*_correctiveRoot_l` 这类修正根关节**，本文档只列叶子修正目标。
 
 # 如何接入一个修正型混合变形
 
