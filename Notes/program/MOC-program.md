@@ -1,6 +1,7 @@
 # 💻 编程 索引（MOC）
 
-> 自动生成的内容地图，共 313 篇笔记。
+> 手动维护的内容地图，共 317 篇笔记。
+> 维护方式：新增 / 改名 / 删除笔记后，请同步更新对应分节的条目与上方篇数（自 2026-11-12 起不再使用 Hermes 自动生成）。
 
 ## 📄 根目录
 
@@ -57,6 +58,10 @@
 - [[ClaudeCode]]
 - [[HermesAgent使用指南]]
 - [[PiAgent使用指南]]
+- [[Vibecoding脚本插件指南]]
+- [[Vibecoding脚本插件指南-Maya]]
+- [[Vibecoding脚本插件指南-MotionBuilder]]
+- [[Vibecoding脚本插件指南-Unreal]]
 - [[oh-my-pi使用指南]]
 - [[opencode]]
 - [[vibe-coding-guide]]
