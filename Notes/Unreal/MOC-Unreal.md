@@ -1,6 +1,6 @@
 # 🎮 Unreal Engine 5 索引（MOC）
 
-> 手动维护的内容地图，共 254 篇笔记。
+> 手动维护的内容地图，共 255 篇笔记。
 > 维护方式：新增 / 改名 / 删除笔记后，请同步更新对应分节的条目与上方篇数（自 2026-11-12 起不再使用 Hermes 自动生成）。
 
 ## 📄 根目录
@@ -80,6 +80,7 @@
 - [[5.9-MoBu插件如何使用OpenRigLogic-原理解析]]
 - [[6.0-MhRigCreator-从Mesh构建MetaHuman绑定]]
 - [[7.0-RigLogic驱动Blendshape修形-机制验证与Maya落地]]
+- [[8.0-LiveLink使用指南]]
 - [[MHB1-身体修正姿势参考]]
 
 ## 📁 Physics
