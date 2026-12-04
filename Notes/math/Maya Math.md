@@ -328,6 +328,11 @@ transformation_matrix.addShear(dt.Vector(1, 1, 1), Transform_space)  # 添加变
 matrix_a = transformation_matrix.asMatrix()
 cube.setMatrix(matrix_a)
 ```
+
+## maya Python api 2.0 代码
+```python
+
+```
 ## linear interpolation(lerp)
 ### 线性插值代码案例
 ```python

@@ -16,6 +16,6 @@
   },
   "promptDelete": true,
   "openBehavior": "",
-  "readableLineLength": true,
+  "readableLineLength": false,
   "showIndentGuide": true
 }

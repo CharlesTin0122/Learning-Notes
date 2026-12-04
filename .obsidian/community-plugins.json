@@ -2,7 +2,8 @@
   "obsidian-kanban",
   "image-converter",
   "obsidian-image-toolkit",
-  "consistent-attachments-and-links",
   "media-extended",
-  "obsidian-git"
+  "consistent-attachments-and-links",
+  "html-page-viewer",
+  "advanced-rename-and-delete-handler"
 ]

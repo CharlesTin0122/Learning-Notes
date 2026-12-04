@@ -107,26 +107,26 @@ def probe_api(module, names):
 
 ## "AI 说修好了" ≠ 修好了：判据表
 
-| AI 的说法 | 你必须看到的证据 |
-|---|---|
-| "已修复" | 原始复现步骤跑通，且场景状态与预期一致 |
-| "这个 API 存在" | `getattr` / `dir()` 探测命中，或官方文档原文 |
-| "应该没问题" | 在副本场景 / 空工程里跑通，而不是在你正在做的文件里 |
-| "加了 try-except 兜底" | 异常分支被真的触发过一次，并看到预期日志 |
-| "性能没问题" | 在目标数据量级上实测过，不是小样本外推 |
+| AI 的说法             | 你必须看到的证据                         |
+| ------------------ | -------------------------------- |
+| "已修复"              | 原始复现步骤跑通，且场景状态与预期一致              |
+| "这个 API 存在"        | `getattr` / `dir()` 探测命中，或官方文档原文 |
+| "应该没问题"            | 在副本场景 / 空工程里跑通，而不是在你正在做的文件里      |
+| "加了 try-except 兜底" | 异常分支被真的触发过一次，并看到预期日志             |
+| "性能没问题"            | 在目标数据量级上实测过，不是小样本外推              |
 
 # 三平台差异总表
 
-| 维度 | Maya | MotionBuilder | Unreal Engine |
-|---|---|---|---|
-| 解释器 | mayapy 或 Maya 内建 | MoBu 内建 | 编辑器内嵌 Python（PythonScriptPlugin） |
-| Python 版本 | 2024 为 3.10；2025+ 为 3.11 | 2019 为 2.7；新版需按安装核实 | UE5 系列，5.4+ 为 3.11 |
-| UI 框架 | PySide2 / PySide6 | PySide2 | Slate / Editor Utility Widget |
-| 无头验证 | `maya.standalone` + pytest | 无，只能实机 | Commandlet / 编辑器脚本 |
-| 热重载 | `reload` 顺序敏感 | 重开面板/重启 | 重开编辑器或控制台重跑 |
-| 主线程 | 单线程 | 单线程（`OnUIIdle`） | GameThread / Editor Thread |
-| AI 高频坑 | `cmds` 参数幻觉、pymel 与 API 混用 | Python 2 语法、pyfbsdk 文档稀缺 | `unreal` 函数幻觉、Editor/Runtime 边界 |
-| 崩溃代价 | 丢场景修改 | 丢场景修改 | 丢未保存资产 |
+| 维度        | Maya                       | MotionBuilder            | Unreal Engine                    |
+| --------- | -------------------------- | ------------------------ | -------------------------------- |
+| 解释器       | mayapy 或 Maya 内建           | MoBu 内建                  | 编辑器内嵌 Python（PythonScriptPlugin） |
+| Python 版本 | 2024 为 3.10；2025+ 为 3.11   | 2019 为 2.7；新版需按安装核实      | UE5 系列，5.4+ 为 3.11               |
+| UI 框架     | PySide2 / PySide6          | PySide2                  | Slate / Editor Utility Widget    |
+| 无头验证      | `maya.standalone` + pytest | 无，只能实机                   | Commandlet / 编辑器脚本               |
+| 热重载       | `reload` 顺序敏感              | 重开面板/重启                  | 重开编辑器或控制台重跑                      |
+| 主线程       | 单线程                        | 单线程（`OnUIIdle`）          | GameThread / Editor Thread       |
+| AI 高频坑    | `cmds` 参数幻觉、pymel 与 API 混用 | Python 2 语法、pyfbsdk 文档稀缺 | `unreal` 函数幻觉、Editor/Runtime 边界  |
+| 崩溃代价      | 丢场景修改                      | 丢场景修改                    | 丢未保存资产                           |
 
 # 可复用提示词模板
 

@@ -15,15 +15,15 @@ tags:
 
 ## 一、基本盘对比
 
-| | **cymel** (ryusas) | **cmdx** (mottosso) |
-|---|---|---|
-| 作者背景 | 佐々木隆二，日本资深绑定 TA | Marcus Ottosson（Ragdoll Dynamics 作者），cmdx 是 Ragdoll 的底层库 |
-| 定位 | **轻量版 PyMEL**：面向对象的 Maya 脚本体验 | **高速版 cmds 子集**：性能优先的 API 2.0 包裹 |
-| 体量 | ~28,000 行，完整包结构（core/datatypes/ui/qt/…） | **单文件** `cmdx.py`，~9,100 行 |
-| 维护状态 | 活跃（2026-07 仍有提交） | 活跃（0.6.5，2026-06，已支持 Maya 2027+） |
-| 文档 | 日/英双语 Sphinx 文档 | 英文 README + 在线 Command Reference，非常详尽 |
-| 安装 | **无 PyPI 包**，clone 后拷 `python/cymel` 或加 PYTHONPATH | pip / **直接拷一个文件进项目**（官方推荐 vendoring） |
-| Maya 2024 + Py3.10 | ✅ | ✅ |
+|                    | **cymel** (ryusas)                                 | **cmdx** (mottosso)                                      |
+| ------------------ | -------------------------------------------------- | -------------------------------------------------------- |
+| 作者背景               | 佐々木隆二，日本资深绑定 TA                                    | Marcus Ottosson（Ragdoll Dynamics 作者），cmdx 是 Ragdoll 的底层库 |
+| 定位                 | **轻量版 PyMEL**：面向对象的 Maya 脚本体验                      | **高速版 cmds 子集**：性能优先的 API 2.0 包裹                         |
+| 体量                 | ~28,000 行，完整包结构（core/datatypes/ui/qt/…）            | **单文件** `cmdx.py`，~9,100 行                               |
+| 维护状态               | 活跃（2026-07 仍有提交）                                   | 活跃（0.6.5，2026-06，已支持 Maya 2027+）                         |
+| 文档                 | 日/英双语 Sphinx 文档                                    | 英文 README + 在线 Command Reference，非常详尽                    |
+| 安装                 | **无 PyPI 包**，clone 后拷 `python/cymel` 或加 PYTHONPATH | pip / **直接拷一个文件进项目**（官方推荐 vendoring）                     |
+| Maya 2024 + Py3.10 | ✅                                                  | ✅                                                        |
 
 ## 二、设计哲学差异（核心）
 

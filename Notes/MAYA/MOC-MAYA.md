@@ -1,6 +1,6 @@
 # 🎨 Maya 索引（MOC）
 
-> 手动维护的内容地图，共 261 篇笔记。
+> 手动维护的内容地图，共 262 篇笔记。
 > 维护方式：新增 / 改名 / 删除笔记后，请同步更新对应分节的条目与上方篇数（自 2026-11-12 起不再使用 Hermes 自动生成）。
 
 ## 📄 根目录
@@ -26,6 +26,7 @@
 - [[02-matrix 与 xformMatrix 的区别]]
 - [[03-Transform 节点属性与矩阵构建]]
 - [[04-齐次坐标与矩阵的第四列]]
+- [[05-ComposeMatrix 与 DecomposeMatrix 算法拆解]]
 
 ## 📁 Maya Pipeline Essentials
 
